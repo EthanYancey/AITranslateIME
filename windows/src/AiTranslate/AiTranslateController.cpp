@@ -4,6 +4,8 @@
 #include "Ipc.h"
 #include "../Key/SensitiveInputScope.h"
 #include "../Config/HostSettings.h"
+#include "../Composition/CompositionProcessorEngine.h"
+#include "../Global/FanyDefines.h"
 #include "ai_translate/cloud_contract.h"
 #include "../../../engine/contracts/ai_translate_pipe.h"
 
