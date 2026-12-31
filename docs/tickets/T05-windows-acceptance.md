@@ -1,5 +1,8 @@
 # T05 Windows 构建与验收
 
+状态：CI 构建与打包验证已执行；Windows 11、记事本、Chromium、Win32 EDIT、Dota 2 与安装迁移的
+人工验收尚待用户执行。不得把自动化编译记作实机通过。
+
 ## 范围
 
 - Windows x64/Win32 TSF、Server、设置程序与安装器 CI 构建。

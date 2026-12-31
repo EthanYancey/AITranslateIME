@@ -1,5 +1,9 @@
 # T04 Windows 实机输入闭环
 
+状态：已实现，待人工验收。TSF 持有原位选区与同步确认写入；Server 后台线程调用 OpenAI 兼容接口；
+Worker 分帧返回结果；旧 Server/DLL 由能力位回退。语言列表为 TSF 拥有的无激活顶层窗，未接入
+UILess 宿主候选列表。实现边界与必测步骤见 [接入设计](../development/ai-translate-integration.md)。
+
 ## 范围
 
 - TSF：提交后选区锚定、仅翻译态拦截裸键、异步结果校验与原位替换；失焦/原文变化立即失效。
@@ -10,3 +14,4 @@
 
 - SPEC 的 W1–W4 及 A2–A6 的集成路径在 Windows 通过。
 - 未经 Dota 2 人工确认，不得宣称游戏内闭环完成。
+- Windows CI 只证明代码可编译、可打包；它不替代焦点、选区与游戏人工测试。

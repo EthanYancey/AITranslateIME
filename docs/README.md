@@ -7,6 +7,7 @@
 | 用户 | [guide/](guide/README.md) | 安装、功能、Vim 模式、杀毒软件误报 |
 | 改代码和发版的人 | [development/](development/README.md) | 项目结构、TSF 调试、跨模块设计、发版 |
 | 交付与验收 | [tickets/](tickets/README.md) | AITranslateIME 分阶段范围、状态和完成门槛 |
+| 发布与复盘 | [releases/](releases/README.md) | 实机测试包、校验值和每版构建复盘 |
 
 两类读者都会对照的几份放在本层：
 
