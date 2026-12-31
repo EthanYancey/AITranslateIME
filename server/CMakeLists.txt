@@ -262,6 +262,8 @@ set(SRC_FILES
     "./src/ai_translate/cloud_contract.cpp"
     "./src/ai_translate/cloud_contract.h"
     "./src/ai_translate/provider.h"
+    "./src/ai_translate/realtime_service.cpp"
+    "./src/ai_translate/realtime_service.h"
     "./src/cloud/cloud_ime.cpp"
     "./src/cloud/cloud_ime.h"
     "./src/cloud/cloud_translation.cpp"

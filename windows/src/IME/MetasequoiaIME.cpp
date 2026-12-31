@@ -1049,6 +1049,8 @@ ExitError:
 
 STDAPI CMetasequoiaIME::Deactivate()
 {
+    _InvalidateAiTranslate();
+    _aiPicker.Destroy();
     _UninitBareShiftKeyboardHook();
     Global::HostUiLessMode = false;
     Global::CandidateUiLessMode = false;

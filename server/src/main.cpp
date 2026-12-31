@@ -18,6 +18,7 @@
 #include "cloud/cloud_ime.h"
 #include "cloud/cloud_translation.h"
 #include "ai/ai_assistant.h"
+#include "ai_translate/realtime_service.h"
 #include "english/english_ime.h"
 #include "mixed/mixed_candidates.h"
 #include "engine/neural/neural_decoder.h"
@@ -235,6 +236,7 @@ int CALLBACK WinMain(_In_ HINSTANCE hInstance, _In_ HINSTANCE /*hPrevInstance*/,
     AiAssistant::Start([](const std::string &candidate, const std::string &identity, uint64_t generation) {
         FanyNamedPipe::EnqueueAiCandidate(candidate, identity, generation);
     });
+    AiTranslate::RealtimeService::Start();
     // 神经整句重排：打分在引擎自己的后台线程上跑，算完通过这个回调回到任务队列，由队列去重查候选。
     // 不 Start 什么线程——没开这个开关的用户不会平白多一条。
     neural::RescoreWorker::instance().set_ready_callback([] { FanyNamedPipe::EnqueueRescoredCandidates(); });
@@ -301,6 +303,7 @@ int CALLBACK WinMain(_In_ HINSTANCE hInstance, _In_ HINSTANCE /*hPrevInstance*/,
     CloudTranslation::Stop();
     MixedCandidates::Stop();
     AiAssistant::Stop();
+    AiTranslate::RealtimeService::Stop();
     CloudIme::Stop();
     ClipboardMonitor::Stop();
     VoiceInput::Shutdown();

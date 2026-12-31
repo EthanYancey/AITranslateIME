@@ -2037,6 +2037,7 @@ HRESULT CMetasequoiaIME::_AddCharAndFinalize(TfEditCookie ec, _In_ ITfContext *p
                                              _In_ CStringRange *pstrAddString, bool requireSelection)
 {
     _inlinePreview = InlinePreview::None;
+    _RememberAiCommitSource(pstrAddString);
     HRESULT hr = E_FAIL;
 
     if (_pComposition != nullptr)
@@ -2210,6 +2211,7 @@ HRESULT CMetasequoiaIME::_SetCompositionTextAndSelection(TfEditCookie ec, _In_ I
     {
         return E_FAIL;
     }
+    _RememberAiCommitSource(pstrAddString);
 
     ITfRange *pRangeComposition = nullptr;
     HRESULT hr = _pComposition->GetRange(&pRangeComposition);

@@ -530,6 +530,8 @@ void CMetasequoiaIME::_ClearPendingIpcRequests()
     std::lock_guard<std::mutex> lock(_pendingCommitCandidateMutex);
     _pendingServerCommitMessages.clear();
     _pendingWorkerSwitchMessages.clear();
+    _pendingAiTranslationMessages.clear();
+    _pendingAiTranslationIds.clear();
     _pendingServerCandidateString.clear();
     _hasPendingServerCandidate = false;
     _pendingServerCandidateMsgType = Global::DataFromServerMsgType::OutofRange;

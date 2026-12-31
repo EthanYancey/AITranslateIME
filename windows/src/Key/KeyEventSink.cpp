@@ -1080,6 +1080,13 @@ STDAPI CMetasequoiaIME::OnTestKeyDown(ITfContext *pContext, WPARAM wParam, LPARA
         return S_OK;
     }
 
+    if (_AiTranslateOnTestKeyDown(wParam, lParam))
+    {
+        _capsLockTestKeyDownPending = false;
+        *pIsEaten = TRUE;
+        return S_OK;
+    }
+
     // Backspace hold guard (#347). This sink sees every key-down, including the
     // ones later handed back to the application, so the arm state is refreshed
     // here as well as in _DispatchKeyDown. A suppressed repeat never reaches
@@ -1222,6 +1229,12 @@ STDAPI CMetasequoiaIME::OnKeyDown(ITfContext *pContext, WPARAM wParam, LPARAM lP
     {
         _capsLockTestKeyDownPending = false;
         *pIsEaten = FALSE;
+        return S_OK;
+    }
+    if (_AiTranslateOnKeyDown(wParam, lParam))
+    {
+        _capsLockTestKeyDownPending = false;
+        *pIsEaten = TRUE;
         return S_OK;
     }
     const bool matchingTestKeyDownHandled =

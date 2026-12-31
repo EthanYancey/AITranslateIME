@@ -693,5 +693,67 @@ Read<bool> VimModeEnabled()
     ReleaseSRWLockExclusive(&lock);
     return result;
 }
+
+Read<AiTranslationSettings> AiTranslate()
+{
+    AiTranslationSettings settings;
+    std::ifstream input;
+    if (!OpenConfig(input))
+    {
+        return {settings, false};
+    }
+    bool inSection = false;
+    std::string line;
+    while (std::getline(input, line))
+    {
+        const size_t comment = line.find('#');
+        if (comment != std::string::npos)
+            line.erase(comment);
+        line = TrimAscii(line);
+        if (line.empty())
+            continue;
+        if (line.front() == '[' && line.back() == ']')
+        {
+            inSection = line == "[ai_translate]";
+            continue;
+        }
+        if (!inSection)
+            continue;
+        const size_t eq = line.find('=');
+        if (eq == std::string::npos)
+            continue;
+        const std::string key = TrimAscii(line.substr(0, eq));
+        const std::string raw = TrimAscii(line.substr(eq + 1));
+        if (key == "enabled")
+        {
+            settings.enabled = ParseTomlBool(raw, false);
+        }
+        else if (key == "languages" && raw.size() >= 2 && raw.front() == '[' && raw.back() == ']')
+        {
+            std::vector<std::string> languages;
+            const std::string body = raw.substr(1, raw.size() - 2);
+            size_t start = 0;
+            while (start <= body.size())
+            {
+                const size_t comma = body.find(',', start);
+                std::string item = TrimAscii(body.substr(start, comma == std::string::npos ? std::string::npos
+                                                                                            : comma - start));
+                if (item.size() >= 2 && ((item.front() == '"' && item.back() == '"') ||
+                                         (item.front() == '\'' && item.back() == '\'')))
+                    item = item.substr(1, item.size() - 2);
+                if (!item.empty())
+                    languages.push_back(item);
+                if (comma == std::string::npos)
+                    break;
+                start = comma + 1;
+            }
+            // An explicitly empty or malformed list falls back to the product
+            // default. TranslationFlow performs alias/lowercase normalization.
+            if (!languages.empty())
+                settings.languages = std::move(languages);
+        }
+    }
+    return {settings, true};
+}
 } // namespace ConfigFile
 } // namespace HostSettings

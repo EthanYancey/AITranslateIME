@@ -22,6 +22,7 @@
 #include "Ipc.h"
 #include "IPC/HostSettingFrames.h"
 #include "../../../engine/contracts/voice_insert_receipt.h"
+#include "../../../engine/contracts/ai_translate_pipe.h"
 #include "CommonUtils.h"
 #include "Global/FanyDefines.h"
 #include "Utils/FanyUtils.h"
@@ -43,6 +44,50 @@ bool CMetasequoiaIME::_PostServerCandidateCommitAndContinue(_In_z_ const WCHAR *
 bool CMetasequoiaIME::_PostServerInsertText(_In_z_ const WCHAR *text)
 {
     return _PostServerTextDelivery(WM_InsertText, text);
+}
+
+bool CMetasequoiaIME::_PostServerAiTranslation(uint64_t requestId, const std::wstring &payload)
+{
+    if (!_focus.AcceptsDeliveries() || requestId == 0)
+        return false;
+    const HWND ownerWindow = _msgWndHandle;
+    if (!ownerWindow || !IsWindow(ownerWindow))
+        return false;
+    UINT token = 0;
+    const uint64_t focusToken = _focus.ExpectedToken();
+    {
+        std::lock_guard<std::mutex> lock(_pendingCommitCandidateMutex);
+        if (!_focus.IsOpenFor(focusToken) || _pendingAiTranslationMessages.size() >= 64)
+            return false;
+        do
+        {
+            token = NextWindowMessageToken();
+        } while (token == 0 || _pendingAiTranslationMessages.count(token) != 0);
+        _pendingAiTranslationIds.emplace(token, requestId);
+        _pendingAiTranslationMessages.emplace(token, payload);
+    }
+    if (!PostMessage(ownerWindow, WM_AiTranslationReady, static_cast<WPARAM>(token), 0))
+    {
+        std::lock_guard<std::mutex> lock(_pendingCommitCandidateMutex);
+        _pendingAiTranslationMessages.erase(token);
+        _pendingAiTranslationIds.erase(token);
+        return false;
+    }
+    return true;
+}
+
+bool CMetasequoiaIME::_TakeAiTranslationResult(UINT token, _Out_ uint64_t &requestId, _Out_ std::wstring &payload)
+{
+    std::lock_guard<std::mutex> lock(_pendingCommitCandidateMutex);
+    const auto id = _pendingAiTranslationIds.find(token);
+    const auto body = _pendingAiTranslationMessages.find(token);
+    if (id == _pendingAiTranslationIds.end() || body == _pendingAiTranslationMessages.end())
+        return false;
+    requestId = id->second;
+    payload = std::move(body->second);
+    _pendingAiTranslationIds.erase(id);
+    _pendingAiTranslationMessages.erase(body);
+    return true;
 }
 
 void CMetasequoiaIME::_ResetVoiceCompositionAssemble()
@@ -266,6 +311,7 @@ void CMetasequoiaIME::IpcWorkerThread(CMetasequoiaIME *pIME)
         pIME->_serverStripsSensitiveFlag.store(false, std::memory_order_relaxed);
         pIME->_focus.ForgetAcknowledgement();
         pIME->_ResetVoiceCompositionAssemble();
+        pIME->_aiResultAssembly.clear();
         HANDLE expected = disconnectedPipe;
         if (pIME->_hToTsfWorkerThreadPipe.compare_exchange_strong(expected, nullptr))
         {
@@ -496,6 +542,38 @@ void CMetasequoiaIME::IpcWorkerThread(CMetasequoiaIME *pIME)
         else if (buf.msg_type == Global::DataToTsfWorkerThreadMsgType::SwitchLanguageByHotkey)
         {
             pIME->_PostServerTextDelivery(WM_SwitchLanguageByServerHotkey, L"");
+        }
+        else if (buf.msg_type == Global::DataToTsfWorkerThreadMsgType::AiTranslationResult)
+        {
+            const auto frame =
+                FanyImeAiTranslate::ParseWorkerFrame(reinterpret_cast<const FanyImeWireChar *>(buf.data));
+            if (!frame.valid)
+                continue;
+            auto &assembly = pIME->_aiResultAssembly[frame.request_id];
+            if (frame.index == 0)
+            {
+                assembly.total = frame.total;
+                assembly.next = 0;
+                assembly.payload.clear();
+            }
+            else if (assembly.total != frame.total || assembly.next != frame.index)
+            {
+                pIME->_aiResultAssembly.erase(frame.request_id);
+                continue;
+            }
+            if (assembly.payload.size() + frame.chunk.size() > FanyImeAiTranslate::kMaxPayloadChars)
+            {
+                pIME->_aiResultAssembly.erase(frame.request_id);
+                continue;
+            }
+            assembly.payload += frame.chunk;
+            ++assembly.next;
+            if (frame.index + 1 == frame.total)
+            {
+                if (assembly.next == assembly.total)
+                    pIME->_PostServerAiTranslation(frame.request_id, assembly.payload);
+                pIME->_aiResultAssembly.erase(frame.request_id);
+            }
         }
         else if (buf.msg_type == Global::DataToTsfWorkerThreadMsgType::UiLessCandidatesChanged)
         {

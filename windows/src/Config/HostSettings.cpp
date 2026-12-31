@@ -208,4 +208,9 @@ bool VimModeEnabled()
         },
         ConfigFile::VimModeEnabled);
 }
+
+AiTranslationSettings AiTranslation()
+{
+    return ConfigFile::AiTranslate().value;
+}
 } // namespace HostSettings

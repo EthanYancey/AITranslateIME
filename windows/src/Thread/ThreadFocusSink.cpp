@@ -153,6 +153,7 @@ STDAPI CMetasequoiaIME::OnKillThreadFocus()
     {
         return S_OK;
     }
+    _InvalidateAiTranslate();
     // Losing thread focus ends the input burst the action was armed in. The
     // focus token would already reject it on interception; clearing here keeps
     // the stale action from outliving the session it describes.

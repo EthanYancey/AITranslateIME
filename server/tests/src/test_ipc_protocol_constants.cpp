@@ -40,6 +40,7 @@ TEST_CASE(ipc_pipe_ready_is_a_distinct_server_reply)
     REQUIRE_EQ(Global::DataFromServerMsgType::CommitLongText, 16u);
     REQUIRE_EQ(Global::DataFromServerMsgType::NormalVerbatim, 17u);
     REQUIRE_EQ(Global::DataFromServerMsgType::MaxKnown, Global::DataFromServerMsgType::NormalVerbatim);
+    REQUIRE_EQ(FanyImePipeEventType::AiTranslateRequest, 21u);
     REQUIRE_EQ(Global::DataFromServerMsgTypeToTsfWorkerThread::FocusSessionReady, 8u);
     REQUIRE_EQ(Global::DataFromServerMsgTypeToTsfWorkerThread::PipeReady, 9u);
     REQUIRE_EQ(Global::DataFromServerMsgTypeToTsfWorkerThread::InsertText, 10u);
@@ -90,7 +91,8 @@ TEST_CASE(ipc_pipe_ready_is_a_distinct_server_reply)
     REQUIRE_EQ(Global::DataFromServerMsgTypeToTsfWorkerThread::ManualPunctuationChanged, 54u);
     REQUIRE_EQ(Global::DataFromServerMsgTypeToTsfWorkerThread::HostSettingsSnapshot, 55u);
     REQUIRE_EQ(Global::DataFromServerMsgTypeToTsfWorkerThread::SwitchLanguageByHotkey, 56u);
-    REQUIRE_EQ(Global::DataFromServerMsgTypeToTsfWorkerThread::MaxKnown, 56u);
+    REQUIRE_EQ(Global::DataFromServerMsgTypeToTsfWorkerThread::AiTranslationResult, 57u);
+    REQUIRE_EQ(Global::DataFromServerMsgTypeToTsfWorkerThread::MaxKnown, 57u);
     REQUIRE(Global::DataFromServerMsgTypeToTsfWorkerThread::FocusSessionReady >
             Global::DataFromServerMsgTypeToTsfWorkerThread::PagingCommaPeriodChanged);
     REQUIRE(Global::DataFromServerMsgTypeToTsfWorkerThread::PipeReady >
@@ -182,7 +184,7 @@ TEST_CASE(ipc_pipe_ready_is_a_distinct_server_reply)
     REQUIRE(Global::DataFromServerMsgTypeToTsfWorkerThread::HostSettingsSnapshot >
             Global::DataFromServerMsgTypeToTsfWorkerThread::ManualPunctuationChanged);
     REQUIRE_EQ(Global::DataFromServerMsgTypeToTsfWorkerThread::MaxKnown,
-               Global::DataFromServerMsgTypeToTsfWorkerThread::SwitchLanguageByHotkey);
+               Global::DataFromServerMsgTypeToTsfWorkerThread::AiTranslationResult);
 }
 
 TEST_CASE(ipc_client_suspension_is_a_distinct_nonterminal_route_reset)

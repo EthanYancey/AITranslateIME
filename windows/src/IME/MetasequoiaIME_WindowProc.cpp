@@ -708,6 +708,13 @@ LRESULT CALLBACK CMetasequoiaIME_WindowProc(HWND hWnd, UINT message, WPARAM wPar
         }
         break;
     }
+    case WM_AiTranslationReady: {
+        uint64_t requestId = 0;
+        std::wstring payload;
+        if (pIME->_TakeAiTranslationResult(static_cast<UINT>(wParam), requestId, payload))
+            pIME->_HandleAiTranslationPayload(requestId, payload);
+        break;
+    }
     case WM_CancelServerComposition: {
         // Worker CancelComposition: the Server caught a shortcut in its keyboard hook (the DR Dict preedit
         // lookup) and already dropped its own composition. Drop ours the way Esc does, but only for the focus

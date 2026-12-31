@@ -68,6 +68,7 @@ if(DEFINED VCPKG_TARGET_TRIPLET)
 endif()
 
 include_directories("../engine/utfcpp/source")
+include_directories("../server/src")
 include_directories("./src")
 include_directories("./src/Candidate")
 include_directories("./src/Compartment")
@@ -91,6 +92,12 @@ include_directories("./src/Utils")
 add_library(${PROJECT_NAME} SHARED
     # Use the same pure romaji formatter in the TSF and server.
     ../engine/japanese/romaji_converter.cpp
+    # AITranslateIME: one pure state machine and language catalog shared with Server.
+    ../server/src/ai_translate/translation_flow.cpp
+    ../server/src/ai_translate/language_catalog.cpp
+    ./src/AiTranslate/AiTranslatePicker.cpp
+    ./src/AiTranslate/AiTranslatePicker.h
+    ./src/AiTranslate/AiTranslateController.cpp
     # Candidate
     "./src/Candidate/EnumTfCandidates.cpp"
     "./src/Candidate/EnumTfCandidates.h"

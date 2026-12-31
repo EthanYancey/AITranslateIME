@@ -1,3 +1,4 @@
+#include "../ai_translate_pipe.h"
 #include "../candidate_select_keys.h"
 #include "../character_width.h"
 #include "../chinese_ascii_spacing.h"
@@ -45,6 +46,7 @@ int main()
     CHECK(FanyImePipeEventType::InputStateAction == 17);
     CHECK(FanyImePipeEventType::VoiceInsertReceipt == 19);
     CHECK(FanyImePipeEventType::FullwidthPreferenceChanged == 20);
+    CHECK(FanyImePipeEventType::AiTranslateRequest == 21);
     CHECK(FanyImeProtocol::InputStateShortcuts == (1u << 7));
     CHECK(FanyImeProtocol::TemporaryJapaneseLongVowel == (1u << 8));
     const auto receiptCaps = FanyImeProtocol::Capabilities | FanyImeProtocol::VoiceInsertReceipt;
@@ -86,7 +88,53 @@ int main()
     CHECK(FanyImeWorkerReplyType::LanguageSwitchTargetChanged == 52);
     CHECK(FanyImeWorkerReplyType::FullwidthFollowsLanguageChanged == 53);
     CHECK(FanyImeWorkerReplyType::ManualPunctuationChanged == 54);
-    CHECK(FanyImeWorkerReplyType::MaxKnown == FanyImeWorkerReplyType::SwitchLanguageByHotkey);
+    CHECK(FanyImeWorkerReplyType::AiTranslationResult == 57);
+    CHECK(FanyImeWorkerReplyType::MaxKnown == FanyImeWorkerReplyType::AiTranslationResult);
+    CHECK(FanyImeProtocol::AiTranslation == (1u << 27));
+    {
+        using namespace FanyImeAiTranslate;
+        const WireString french =
+            WidenAscii("Bonjour ") + WireString{u'\u4e16', u'\u754c', static_cast<FanyImeWireChar>(0xD83C),
+                                                  static_cast<FanyImeWireChar>(0xDFAE)};
+        const WireString chinese = WireString{u'\u4f60', u'\u597d'};
+        const WireString longEnglish = WidenAscii("Hello ") + WireString(300, L'!');
+        WireString payload;
+        CHECK(EncodeSuccessPayload({{"en", longEnglish}, {"fr", french}, {"zh", chinese}}, payload));
+        CHECK(payload.size() <= kMaxPayloadChars);
+        const auto decoded = DecodePayload(payload);
+        CHECK(decoded.valid && decoded.success && decoded.translations.size() == 3);
+        CHECK(decoded.translations[1].first == "fr" && decoded.translations[1].second == french);
+        const auto frames = EncodeWorkerFrames(0x123456789ABCDEF0ULL, payload);
+        CHECK(frames.size() > 1 && frames.size() <= kMaxFrames);
+        WireString assembled;
+        for (std::size_t i = 0; i < frames.size(); ++i)
+        {
+            WireString wire(kPacketChars, static_cast<FanyImeWireChar>(0));
+            std::copy(frames[i].begin(), frames[i].end(), wire.begin());
+            const WorkerFrame parsed = ParseWorkerFrame(wire.data());
+            CHECK(parsed.valid && parsed.request_id == 0x123456789ABCDEF0ULL && parsed.index == i &&
+                  parsed.total == frames.size());
+            assembled += parsed.chunk;
+        }
+        CHECK(assembled == payload);
+        WireString wire(kPacketChars, static_cast<FanyImeWireChar>(0));
+        std::copy(frames.front().begin(), frames.front().end(), wire.begin());
+        wire[4] = L'Z';
+        CHECK(!ParseWorkerFrame(wire.data()).valid);
+        const WireString error = EncodeErrorPayload(WidenAscii("provider unavailable"));
+        const auto failed = DecodePayload(error);
+        CHECK(failed.valid && !failed.success && failed.error == WidenAscii("provider unavailable"));
+        const auto shortTranslation = DecodePayload(WidenAscii("R|en=00000003:abc"));
+        CHECK(shortTranslation.valid && shortTranslation.success && shortTranslation.translations.size() == 1);
+        CHECK(!DecodePayload(WidenAscii("R|en=00000009:abc")).valid);
+        CHECK(EncodeWorkerFrames(1, WireString(kMaxPayloadChars + 1, L'x')).empty());
+        const auto offer = FanyImeProtocol::Hello(
+            7, 129, FanyImeProtocol::Capabilities | FanyImeProtocol::AiTranslation);
+        CHECK((FanyImeProtocol::Negotiate(offer, FanyImeProtocol::Capabilities | FanyImeProtocol::AiTranslation)
+                   .capabilities &
+               FanyImeProtocol::AiTranslation) != 0);
+        CHECK((FanyImeProtocol::Negotiate(offer).capabilities & FanyImeProtocol::AiTranslation) == 0);
+    }
     // ServerCompositionCancel is optional: an unversioned hello or a client without the bit never gets it.
     CHECK(FanyImeProtocol::ServerCompositionCancel == (1u << 9));
     // Ctrl+Alt+Space caught by the Server: only a client that advertised the bit is sent the opcode.
@@ -388,7 +436,8 @@ int main()
     CHECK(FanyImeWorkerReplyType::LanguageSwitchTargetChanged == 52);
     CHECK(FanyImeWorkerReplyType::FullwidthFollowsLanguageChanged == 53);
     CHECK(FanyImeWorkerReplyType::ManualPunctuationChanged == 54);
-    CHECK(FanyImeWorkerReplyType::MaxKnown == FanyImeWorkerReplyType::SwitchLanguageByHotkey);
+    CHECK(FanyImeWorkerReplyType::AiTranslationResult == 57);
+    CHECK(FanyImeWorkerReplyType::MaxKnown == FanyImeWorkerReplyType::AiTranslationResult);
     {
         // 二三候选键：设置值 → 生效的键 → 载荷，两侧对同一颗键算出同一个序号。
         namespace Keys = FanyImeCandidateSelectKeys;

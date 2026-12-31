@@ -7,8 +7,10 @@
 #include <cstring>
 #include <cstdint>
 #include <iterator>
+#include <map>
 #include <thread>
 #include <utility>
+#include "ai_translate/realtime_service.h"
 #include "ipc.h"
 #include "ipc/claimed_pipe_listeners.h"
 #include "ipc/focus_session_policy.h"
@@ -23,6 +25,7 @@
 #include "log/candidate_diag_log.h"
 #include "statistics/stats_pipe.h"
 #include "voice-input/voice_input_service.h"
+#include "engine/contracts/ai_translate_pipe.h"
 #include <cwchar>
 
 using namespace event_listener_detail;
@@ -223,6 +226,7 @@ bool IsKnownMainPipeEvent(UINT event_type)
     case FanyImePipeEventType::HideCaretState:
     case FanyImePipeEventType::FocusFieldState:
     case FanyImePipeEventType::VoiceInsertReceipt:
+    case FanyImePipeEventType::AiTranslateRequest:
         return true;
     default:
         return false;
@@ -267,6 +271,12 @@ bool IsValidMainPipeFrame(const FanyImeNamedpipeData &pipe_data)
     {
         return false;
     }
+    if (pipe_data.event_type == FanyImePipeEventType::AiTranslateRequest &&
+        (pipe_data.request_id == 0 || pipe_data.request_id == FANY_IME_NO_REQUEST_ID ||
+         pipe_data.modifiers_down == 0 || pipe_data.modifiers_down > FanyImeAiTranslate::kMaxRequestChunks ||
+         pipe_data.keycode >= pipe_data.modifiers_down || pipe_data.pinyin_length <= 0 ||
+         pipe_data.pinyin_string[pipe_data.pinyin_length] != L'\0'))
+        return false;
     if (pipe_data.event_type == FanyImePipeEventType::FullwidthPreferenceChanged &&
         (pipe_data.keycode > 1 || pipe_data.wch > 1 || pipe_data.request_id != 0))
     {
@@ -454,6 +464,13 @@ void MainPipeClientThread(HANDLE clientPipe, uint64_t handlerId)
     uint64_t clientId = 0;
     uint64_t mainRegistrationId = 0;
     bool helloReceived = false;
+    struct AiRequestAssembly
+    {
+        std::uint32_t total = 0;
+        std::uint32_t next = 0;
+        FanyImeAiTranslate::WireString source;
+    };
+    std::map<std::uint64_t, AiRequestAssembly> aiRequests;
     if (!SetPipeWaitMode(clientPipe, false))
     {
         DisconnectNamedPipe(clientPipe);
@@ -631,6 +648,35 @@ void MainPipeClientThread(HANDLE clientPipe, uint64_t handlerId)
                           pipeData.event_type);
             CAND_DIAG_LOGF(L"main-pipe event ignored inactive client={} type={} request={}", clientId,
                            pipeData.event_type, pipeData.request_id);
+            continue;
+        }
+
+        if (pipeData.event_type == FanyImePipeEventType::AiTranslateRequest)
+        {
+            if (!ClientNegotiatedAiTranslation(clientId))
+                break;
+            auto it = aiRequests.find(pipeData.request_id);
+            if (it == aiRequests.end())
+            {
+                if (pipeData.keycode != 0 || aiRequests.size() >= 8)
+                    break;
+                AiRequestAssembly assembly;
+                assembly.total = pipeData.modifiers_down;
+                it = aiRequests.emplace(pipeData.request_id, std::move(assembly)).first;
+            }
+            if (it->second.total != pipeData.modifiers_down || it->second.next != pipeData.keycode ||
+                it->second.source.size() + static_cast<std::size_t>(pipeData.pinyin_length) >
+                    FanyImeAiTranslate::kMaxRequestChunks * 127)
+                break;
+            it->second.source.append(pipeData.pinyin_string, static_cast<std::size_t>(pipeData.pinyin_length));
+            ++it->second.next;
+            if (it->second.next == it->second.total)
+            {
+                std::wstring source = std::move(it->second.source);
+                aiRequests.erase(it);
+                AiTranslate::RealtimeService::Submit(clientId, activation.epoch, pipeData.request_id,
+                                                     std::move(source));
+            }
             continue;
         }
 

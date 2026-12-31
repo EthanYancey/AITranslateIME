@@ -25,5 +25,6 @@ Read<FanyImeHostSettings::Switches> LanguageBar();
 Read<KeyFile> SwitchLanguageHotkeys();
 Read<bool> CandidateTranslationsEnabled();
 Read<bool> VimModeEnabled();
+Read<AiTranslationSettings> AiTranslate();
 } // namespace ConfigFile
 } // namespace HostSettings

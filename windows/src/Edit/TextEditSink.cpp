@@ -106,6 +106,8 @@ STDAPI CMetasequoiaIME::OnEndEdit(__RPC__in_opt ITfContext *pContext, TfEditCook
     {
         return S_OK;
     }
+    if (_aiFlow.IsActive())
+        _ReconcileAiTranslateSelection(pContext, ecReadOnly);
     BOOL isSelectionChanged;
 
     //

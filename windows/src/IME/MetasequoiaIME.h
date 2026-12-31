@@ -12,6 +12,8 @@
 #include "Config/PunctuationLock.h"
 #include "DeferredKeyFailurePolicy.h"
 #include "../Key/CommitReplyPoller.h"
+#include "../AiTranslate/AiTranslatePicker.h"
+#include "../../../server/src/ai_translate/translation_flow.h"
 #include "ModifierClickWatch.h"
 #include "char_classify.h"
 #include <atomic>
@@ -79,6 +81,9 @@ const DWORD WM_ApplyHostSettings = WM_USER + 40;
 // Worker SwitchLanguageByHotkey, posted like a text delivery so it carries the focus session it arrived in.
 const DWORD WM_SwitchLanguageByServerHotkey = WM_USER + 42;
 const DWORD WM_ReleasePoppedContext = WM_USER + 41;
+// A completed (possibly multi-frame) Worker AiTranslationResult payload was
+// assembled off the TSF thread. wParam is the pending-result token.
+const DWORD WM_AiTranslationReady = WM_USER + 43;
 constexpr ULONG_PTR SMART_PUNCTUATION_SENDINPUT_EXTRA_INFO = 0x4D535050u;
 constexpr ULONG_PTR PAIRED_PUNCTUATION_SENDINPUT_EXTRA_INFO = 0x4D535051u;
 // Synthetic input that this tip generates carries a marker meaning "this tip
@@ -281,6 +286,21 @@ class CMetasequoiaIME : public ITfTextInputProcessorEx,
     HRESULT _HandleUpdateVoiceComposition(TfEditCookie ec, _In_ ITfContext *pContext, const std::wstring &text);
     HRESULT _HandleCommitVoiceComposition(TfEditCookie ec, _In_ ITfContext *pContext, const std::wstring &text);
     HRESULT _HandleCancelVoiceComposition(TfEditCookie ec, _In_ ITfContext *pContext);
+
+    // AITranslateIME explicit-language realtime flow. TSF owns the document
+    // selection and final write; Server owns cloud credentials and I/O.
+    void _RememberAiCommitSource(_In_ const CStringRange *text);
+    void _PromoteAiTranslateSelection(TfEditCookie ec, _In_ ITfContext *pContext,
+                                      _In_opt_ ITfRange *committedRange, const std::wstring &pending);
+    bool _AiTranslateOnTestKeyDown(WPARAM wParam, LPARAM lParam);
+    bool _AiTranslateOnKeyDown(WPARAM wParam, LPARAM lParam);
+    void _ReconcileAiTranslateSelection(_In_ ITfContext *pContext, TfEditCookie ecReadOnly);
+    void _InvalidateAiTranslate();
+    void _HandleAiTranslationPayload(uint64_t requestId, const std::wstring &payload);
+    void _ReleaseAiTranslateContext();
+    void _CancelAiTranslateSelection(bool clearDocumentSelection);
+    void _StartAiTranslateRequest(uint64_t generation);
+    void _RequestAiTranslateApply(const std::string &translationUtf8);
 
     // key event handlers for composition object.
     HRESULT _HandleCompositionInput(TfEditCookie ec, _In_ ITfContext *pContext, WCHAR wch, uint64_t requestId);
@@ -550,6 +570,8 @@ class CMetasequoiaIME : public ITfTextInputProcessorEx,
     bool _PostServerCandidateCommit(_In_z_ const WCHAR *candidateText);
     bool _PostServerCandidateCommitAndContinue(_In_z_ const WCHAR *payload);
     bool _PostServerInsertText(_In_z_ const WCHAR *text);
+    bool _PostServerAiTranslation(uint64_t requestId, const std::wstring &payload);
+    bool _TakeAiTranslationResult(UINT token, _Out_ uint64_t &requestId, _Out_ std::wstring &payload);
     bool _PostServerTextDelivery(UINT windowMessage, _In_z_ const WCHAR *text, uint64_t requiredFocusToken = 0);
     void _PostVoiceInsertRejection(uint64_t receipt);
     bool _TakeServerCandidateCommit(UINT token, _Out_ WorkerCandidateCommit &request);
@@ -954,6 +976,8 @@ class CMetasequoiaIME : public ITfTextInputProcessorEx,
     std::mutex _pendingCommitCandidateMutex;
     std::map<UINT, WorkerCandidateCommit> _pendingServerCommitMessages;
     std::map<UINT, WorkerCompartmentSwitch> _pendingWorkerSwitchMessages;
+    std::map<UINT, std::wstring> _pendingAiTranslationMessages;
+    std::map<uint64_t, std::pair<uint64_t, std::wstring>> _pendingAiTranslationIds;
     struct CommitReplyHost : CommitReplyPipe, CommitReplyClock, CommitReplyWindow, CommitReplyEffects
     {
         explicit CommitReplyHost(CMetasequoiaIME *textService) : service(textService)
@@ -987,6 +1011,22 @@ class CMetasequoiaIME : public ITfTextInputProcessorEx,
     UINT _voiceCompositionAssembleMsg = 0;
     wchar_t _voiceCompositionAssembleGeneration = 0;
     bool _voiceCompositionAssembleActive = false;
+    struct AiResultAssembly
+    {
+        std::uint32_t total = 0;
+        std::uint32_t next = 0;
+        std::wstring payload;
+    };
+    // Worker reader thread only; reset on that thread when the worker pipe drops.
+    std::map<uint64_t, AiResultAssembly> _aiResultAssembly;
+    CAiTranslatePicker _aiPicker;
+    AiTranslate::TranslationFlow _aiFlow;
+    AiTranslate::SessionContext _aiSelectionContext{};
+    ITfContext *_aiSelectedContext = nullptr;
+    std::wstring _aiSourceWide;
+    std::wstring _aiPendingCommitText;
+    std::wstring _aiPickerStatus;
+    bool _aiPickerError = false;
     InlinePreview _inlinePreview = InlinePreview::None;
     bool _localResetEditSessionQueued;
     UINT _queuedLocalResetToken;

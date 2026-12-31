@@ -783,7 +783,8 @@ bool NegotiateMainPipeClient(const FanyImeNamedpipeData &hello, uint64_t registr
                    FanyImeProtocol::VoiceInsertReceipt | FanyImeProtocol::LongCommitText |
                    FanyImeProtocol::VerbatimCandidate | FanyImeProtocol::JapaneseBracketCandidates |
                    FanyImeProtocol::LanguageSwitchTarget | FanyImeProtocol::HostSettingsSnapshot |
-                   FanyImeProtocol::ServerLanguageSwitchHotkey | FanyImeProtocol::JapaneseScriptComposition);
+                   FanyImeProtocol::ServerLanguageSwitchHotkey | FanyImeProtocol::JapaneseScriptComposition |
+                   FanyImeProtocol::AiTranslation);
     std::lock_guard lock(g_pipe_clients_mutex);
     auto it = g_pipe_clients.find(hello.client_id);
     if (it == g_pipe_clients.end() || registration_id == 0 || it->second.main_registration_id != registration_id)
@@ -967,6 +968,14 @@ bool ClientNegotiatedVoiceInsertReceipt(uint64_t client_id)
     const auto it = g_pipe_clients.find(client_id);
     return it != g_pipe_clients.end() && !it->second.protocol.legacy &&
            (it->second.protocol.capabilities & FanyImeProtocol::VoiceInsertReceipt) != 0;
+}
+
+bool ClientNegotiatedAiTranslation(uint64_t client_id)
+{
+    std::lock_guard lock(g_pipe_clients_mutex);
+    const auto it = g_pipe_clients.find(client_id);
+    return it != g_pipe_clients.end() && !it->second.protocol.legacy &&
+           (it->second.protocol.capabilities & FanyImeProtocol::AiTranslation) != 0;
 }
 
 void RecordPipeClientFocusField(uint64_t client_id, uint64_t main_registration_id, uint64_t focus_token,
@@ -1950,6 +1959,18 @@ bool SendVoiceCompositionToTsfWorker(uint64_t client_id, uint64_t activation_epo
         }
         packets.push_back(packet);
     }
+    return SendWorkerPackets(client_id, activation_epoch, true, packets);
+}
+
+bool SendAiTranslationResultToTsfWorker(uint64_t client_id, uint64_t activation_epoch,
+                                        std::vector<FanyImeNamedpipeDataToTsfWorkerThread> packets)
+{
+    if (!ClientNegotiatedAiTranslation(client_id) || activation_epoch == 0 || packets.empty() ||
+        packets.size() > 64)
+        return false;
+    for (const auto &packet : packets)
+        if (packet.msg_type != FanyImeWorkerReplyType::AiTranslationResult)
+            return false;
     return SendWorkerPackets(client_id, activation_epoch, true, packets);
 }
 

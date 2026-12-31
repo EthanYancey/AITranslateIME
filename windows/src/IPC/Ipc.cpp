@@ -1,6 +1,7 @@
 #include "Ipc.h"
 #include "FocusActivation.h"
 #include "../../../engine/contracts/diagnostic_key_label.h"
+#include "../../../engine/contracts/ai_translate_pipe.h"
 #include "../../../engine/contracts/ipc_negotiation.h"
 #include "../../../engine/contracts/long_commit_text.h"
 #include <aclapi.h>
@@ -801,7 +802,8 @@ bool WritePipeHello(HANDLE hPipeHandle, UINT pipeRole)
                 FanyImeProtocol::VoiceInsertReceipt | FanyImeProtocol::LongCommitText |
                 FanyImeProtocol::VerbatimCandidate | FanyImeProtocol::JapaneseBracketCandidates |
                 FanyImeProtocol::LanguageSwitchTarget | FanyImeProtocol::HostSettingsSnapshot |
-                FanyImeProtocol::ServerLanguageSwitchHotkey | FanyImeProtocol::JapaneseScriptComposition);
+                FanyImeProtocol::ServerLanguageSwitchHotkey | FanyImeProtocol::JapaneseScriptComposition |
+                FanyImeProtocol::AiTranslation);
         BOOL ret = WriteFile(hPipeHandle, &hello, sizeof(hello), &bytesWritten, NULL);
         // Never authorize keys from merely writing a hello. An old Server
         // without negotiation times out into the existing raw-input fallback.
@@ -1305,6 +1307,43 @@ bool SupportsFocusFieldAttestation()
 {
     return hPipe && hPipe != INVALID_HANDLE_VALUE &&
            (negotiatedServerCapabilities & FanyImeProtocol::FocusFieldAttestation) != 0;
+}
+
+bool SupportsAiTranslation()
+{
+    return hPipe && hPipe != INVALID_HANDLE_VALUE &&
+           (negotiatedServerCapabilities & FanyImeProtocol::AiTranslation) != 0;
+}
+
+bool SendAiTranslateRequest(std::uint64_t requestId, const std::wstring &source)
+{
+    using namespace FanyImeAiTranslate;
+    if (!SupportsAiTranslation() || requestId == 0 || requestId == FANY_IME_NO_REQUEST_ID || source.empty() ||
+        source.size() > kMaxRequestChunks * 127 || source.find(L'\0') != std::wstring::npos)
+        return false;
+    const std::size_t total = (source.size() + 126) / 127;
+    if (total == 0 || total > kMaxRequestChunks)
+        return false;
+    for (std::size_t index = 0; index < total; ++index)
+    {
+        const std::size_t offset = index * 127;
+        const std::size_t length = (std::min)(static_cast<std::size_t>(127), source.size() - offset);
+        namedpipeData = {};
+        namedpipeData.event_type = FanyImePipeEventType::AiTranslateRequest;
+        namedpipeData.request_id = requestId;
+        namedpipeData.keycode = static_cast<std::uint32_t>(index);
+        namedpipeData.modifiers_down = static_cast<std::uint32_t>(total);
+        namedpipeData.pinyin_length = static_cast<int>(length);
+        std::copy_n(source.data() + offset, length, namedpipeData.pinyin_string);
+        namedpipeData.pinyin_string[length] = L'\0';
+        if (!SendToNamedpipe(nullptr))
+        {
+            namedpipeData = {};
+            return false;
+        }
+    }
+    namedpipeData = {};
+    return true;
 }
 
 void SendVoiceInsertReceipt(std::uint64_t receipt, bool accepted)

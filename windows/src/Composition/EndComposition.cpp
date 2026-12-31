@@ -205,6 +205,8 @@ void CMetasequoiaIME::_TerminateComposition(TfEditCookie ec, _In_ ITfContext *pC
     {
         *result = S_OK;
     }
+    const std::wstring aiPendingCommit = std::move(_aiPendingCommitText);
+    _aiPendingCommitText.clear();
 
     if (_pComposition != nullptr)
     {
@@ -280,6 +282,17 @@ void CMetasequoiaIME::_TerminateComposition(TfEditCookie ec, _In_ ITfContext *pC
         // remove the display attribute from the composition range.
         _ClearCompositionDisplayAttributes(ec, pContext, terminatingComposition);
 
+        ITfRange *aiCommittedRange = nullptr;
+        if (!discardPreview && countStatistics && !aiPendingCommit.empty())
+        {
+            ITfRange *compositionRange = nullptr;
+            if (SUCCEEDED(terminatingComposition->GetRange(&compositionRange)) && compositionRange)
+            {
+                if (FAILED(compositionRange->Clone(&aiCommittedRange)))
+                    aiCommittedRange = nullptr;
+                compositionRange->Release();
+            }
+        }
         const HRESULT endResult = SafeEndComposition(terminatingComposition, ec);
         if (result)
         {
@@ -293,6 +306,8 @@ void CMetasequoiaIME::_TerminateComposition(TfEditCookie ec, _In_ ITfContext *pC
                 {
                     ownerContext->Release();
                 }
+                if (aiCommittedRange)
+                    aiCommittedRange->Release();
                 terminatingComposition->Release();
                 return;
             }
@@ -328,6 +343,15 @@ void CMetasequoiaIME::_TerminateComposition(TfEditCookie ec, _In_ ITfContext *pC
             }
         }
 
+        if (endResult == S_OK && aiCommittedRange && ownerContext)
+        {
+            _PromoteAiTranslateSelection(ec, ownerContext, aiCommittedRange, aiPendingCommit);
+            aiCommittedRange = nullptr;
+        }
+        else if (aiCommittedRange)
+        {
+            aiCommittedRange->Release();
+        }
         if (ownerContext)
         {
             ownerContext->Release();

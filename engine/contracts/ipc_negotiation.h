@@ -80,6 +80,10 @@ constexpr std::uint32_t ServerLanguageSwitchHotkey = 1u << 25;
 // reading stored and the converted text as a selected prefix, so the keys can
 // convert again before Enter commits. Older clients keep the commit behavior.
 constexpr std::uint32_t JapaneseScriptComposition = 1u << 26;
+// Optional: the client sends chunked Main AiTranslateRequest frames and applies
+// framed Worker AiTranslationResult messages. Never send either frame to a
+// peer that did not acknowledge this bit.
+constexpr std::uint32_t AiTranslation = 1u << 27;
 constexpr bool IsJapaneseModeShortcut(std::uint32_t key, std::uint32_t modifiers)
 {
     return key == 'R' && (modifiers & 7u) == 3u;

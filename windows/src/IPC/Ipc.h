@@ -83,6 +83,8 @@ FanyImeMultilingualInput::Target GetEffectiveLanguageSwitchTarget();
 bool SupportsInputStateShortcuts();
 // The Server negotiated FanyImeProtocol::FocusFieldAttestation.
 bool SupportsFocusFieldAttestation();
+bool SupportsAiTranslation();
+bool SendAiTranslateRequest(std::uint64_t requestId, const std::wstring &source);
 void SendVoiceInsertReceipt(std::uint64_t receipt, bool accepted);
 // Records this thread's focused TSF document: whether it takes text and whether
 // it is another field than the last one reported (a new serial). Sends

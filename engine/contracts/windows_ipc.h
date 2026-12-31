@@ -169,6 +169,11 @@ constexpr std::uint32_t VoiceInsertReceipt = 19;
 // (1 Japanese / 0 Chinese). Arbitrary status snapshots and host conversion-mode
 // mirrors never update the remembered preference.
 constexpr std::uint32_t FullwidthPreferenceChanged = 20;
+// Main, negotiated AiTranslation: one 127-code-unit slice of a UTF-16 source
+// snapshot. request_id is the flow generation, keycode is the zero-based slice
+// index, modifiers_down is the slice count and pinyin_string carries the text.
+// The Server answers asynchronously on the Worker pipe with AiTranslationResult.
+constexpr std::uint32_t AiTranslateRequest = 21;
 constexpr bool IsRouteDeactivation(std::uint32_t event_type)
 {
     return event_type == ClientDeactivated || event_type == ClientSuspended;
@@ -653,7 +658,10 @@ constexpr std::uint32_t HostSettingsSnapshot = 55;
 // Ctrl+Alt+Space caught by the Server's keyboard hook: Chromium hosts and WinUI edit controls never hand Alt chords to
 // TSF. No payload. Sent only to clients that negotiated FanyImeProtocol::ServerLanguageSwitchHotkey.
 constexpr std::uint32_t SwitchLanguageByHotkey = 56;
-constexpr std::uint32_t MaxKnown = SwitchLanguageByHotkey;
+// Framed realtime-translation result, layout in ai_translate_pipe.h. Sent only
+// to clients that negotiated FanyImeProtocol::AiTranslation.
+constexpr std::uint32_t AiTranslationResult = 57;
+constexpr std::uint32_t MaxKnown = AiTranslationResult;
 // Source compatibility for the Server's historical spellings.
 constexpr std::uint32_t SwitchToEn = SwitchToEnglish;
 constexpr std::uint32_t SwitchToCn = SwitchToChinese;
