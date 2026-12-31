@@ -16,6 +16,8 @@ name: Dev build
 # certificate is minted per run, and nothing here creates a release or touches the update
 # manifest. ci.yml remains the merge gate; this workflow deliberately skips the suite the CI
 # already runs and only builds what an installable artifact needs.
+# workflow_dispatch may supply an exact release_version (X.Y.Z) to stamp and package an official
+# binary for a GitHub Release. Automatic branch pushes keep the dev-only behavior above.
 on:
   workflow_dispatch:
     inputs:
@@ -28,6 +30,11 @@ on:
           - all
           - tip
           - server
+      release_version:
+        description: Optional exact MAJOR.MINOR.PATCH for a release build; empty keeps the dev version
+        required: false
+        default: ''
+        type: string
   push:
     branches-ignore:
       - develop
@@ -71,6 +78,8 @@ jobs:
     if: ${{ (inputs.component || 'all') == 'all' || (inputs.component || 'all') == 'tip' }}
     runs-on: ${{ github.repository_owner == 'metasequoiaime' && 'depot-windows-2025-8' || 'windows-latest' }}
     timeout-minutes: 60
+    env:
+      RELEASE_VERSION: ${{ inputs.release_version }}
     strategy:
       fail-fast: false
       matrix:
@@ -88,16 +97,20 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           submodules: recursive
-      - name: Stamp the dev version into the resource
+      - name: Stamp the release or dev version into the resource
         shell: pwsh
         run: |
-          # YYMMDD in the fourth VERSIONINFO slot: the quad must stay four 16-bit fields, and a
-          # date-compressed value sorts a dev DLL above its own base and below the next release.
-          $base = python scripts/dev-build-version.py --base
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $date = python scripts/dev-build-version.py --date
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python scripts/apply_version.py --version "$base.$date"
+          if ($env:RELEASE_VERSION) {
+            if ($env:RELEASE_VERSION -notmatch '^\d+\.\d+\.\d+$') { throw "Invalid release_version: $env:RELEASE_VERSION" }
+            python scripts/apply_version.py --version $env:RELEASE_VERSION
+          } else {
+            # YYMMDD in the fourth VERSIONINFO slot keeps dev builds below real releases.
+            $base = python scripts/dev-build-version.py --base
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            $date = python scripts/dev-build-version.py --date
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            python scripts/apply_version.py --version "$base.$date"
+          }
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Restore dependency binaries
         id: vcpkg-cache
@@ -144,21 +157,27 @@ jobs:
     env:
       SCCACHE_GHA_ENABLED: "true"
       SCCACHE_IGNORE_SERVER_IO_ERROR: "1"
+      RELEASE_VERSION: ${{ inputs.release_version }}
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           submodules: recursive
-      - name: Stamp the dev version into the resource
+      - name: Stamp the release or dev version into the resource
         # The TSF DLL carries the product's VERSIONINFO even in a server-only build, because the
         # resource is stamped before configure; keep every build of this run on one version.
         shell: pwsh
         run: |
-          $base = python scripts/dev-build-version.py --base
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $date = python scripts/dev-build-version.py --date
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python scripts/apply_version.py --version "$base.$date"
+          if ($env:RELEASE_VERSION) {
+            if ($env:RELEASE_VERSION -notmatch '^\d+\.\d+\.\d+$') { throw "Invalid release_version: $env:RELEASE_VERSION" }
+            python scripts/apply_version.py --version $env:RELEASE_VERSION
+          } else {
+            $base = python scripts/dev-build-version.py --base
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            $date = python scripts/dev-build-version.py --date
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            python scripts/apply_version.py --version "$base.$date"
+          }
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Restore dependency binaries
         id: vcpkg-cache
@@ -188,8 +207,13 @@ jobs:
       - name: Configure
         shell: pwsh
         run: |
-          $display = python scripts/dev-build-version.py --display
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ($env:RELEASE_VERSION) {
+            if ($env:RELEASE_VERSION -notmatch '^\d+\.\d+\.\d+$') { throw "Invalid release_version: $env:RELEASE_VERSION" }
+            $display = $env:RELEASE_VERSION
+          } else {
+            $display = python scripts/dev-build-version.py --display
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
           $cmakeArgs = @(
             '-S', 'server', '-B', 'server/build-release', '-G', 'Ninja Multi-Config',
             "-DCMAKE_TOOLCHAIN_FILE=$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake",
@@ -267,17 +291,24 @@ jobs:
     if: ${{ !cancelled() && needs.tip.result == 'success' && needs.server.result == 'success' && (inputs.component || 'all') == 'all' }}
     runs-on: ${{ github.repository_owner == 'metasequoiaime' && 'depot-windows-2025-8' || 'windows-latest' }}
     timeout-minutes: 60
+    env:
+      RELEASE_VERSION: ${{ inputs.release_version }}
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           submodules: recursive
-      - name: Read the dev version
+      - name: Read the release or dev version
         id: version
         shell: pwsh
         run: |
-          $display = python scripts/dev-build-version.py --display
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ($env:RELEASE_VERSION) {
+            if ($env:RELEASE_VERSION -notmatch '^\d+\.\d+\.\d+$') { throw "Invalid release_version: $env:RELEASE_VERSION" }
+            $display = $env:RELEASE_VERSION
+          } else {
+            $display = python scripts/dev-build-version.py --display
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
           "display=$display" >> $env:GITHUB_OUTPUT
           "installer=installer/Output/MetasequoiaIME_Setup_v$display.exe" >> $env:GITHUB_OUTPUT
       - name: Download the x64 TSF binary and symbols
