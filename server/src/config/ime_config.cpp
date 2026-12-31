@@ -32,6 +32,7 @@
 #include "statistics/stats_store.h"
 #include "voice-input/voice_providers.h"
 #include "ai/ai_candidate_position.h"
+#include "ai_translate/language_catalog.h"
 #include "ai/chat_request_params.h"
 #include "cloud/bilibili_translation.h"
 
@@ -1174,6 +1175,31 @@ bool LoadImeConfig(VoiceTokenSeeds *seeds = nullptr)
         settings.ai.prompt = settings.ai.prompt_id == "custom_2"   ? settings.ai.prompt_custom_2
                              : settings.ai.prompt_id == "custom_3" ? settings.ai.prompt_custom_3
                                                                    : settings.ai.prompt_custom_1;
+        const AiTranslateConfig ai_translate_defaults;
+        settings.ai_translate.enabled = tbl["ai_translate"]["enabled"].value_or(false);
+        settings.ai_translate.provider = tbl["ai_translate"]["provider"].value_or(ai_translate_defaults.provider);
+        if (settings.ai_translate.provider != "deepseek" && settings.ai_translate.provider != "openai" &&
+            settings.ai_translate.provider != "ollama" && settings.ai_translate.provider != "custom")
+            settings.ai_translate.provider = ai_translate_defaults.provider;
+        settings.ai_translate.endpoint = tbl["ai_translate"]["endpoint"].value_or(ai_translate_defaults.endpoint);
+        settings.ai_translate.model = tbl["ai_translate"]["model"].value_or(ai_translate_defaults.model);
+        settings.ai_translate.api_key = VoiceInput::UsableToken(tbl["ai_translate"]["api_key"].value_or(std::string()));
+        settings.ai_translate.json_mode =
+            ChatCompletions::NormalizeJsonMode(tbl["ai_translate"]["json_mode"].value_or(std::string("auto")));
+        if (const auto *configured_languages = tbl["ai_translate"]["languages"].as_array())
+        {
+            std::vector<std::string> languages;
+            for (const auto &node : *configured_languages)
+            {
+                if (const auto value = node.value<std::string>())
+                    languages.push_back(*value);
+            }
+            settings.ai_translate.languages = AiTranslate::NormalizeLanguageList(languages);
+        }
+        else
+        {
+            settings.ai_translate.languages = ai_translate_defaults.languages;
+        }
         settings.tencent_tmt.enabled = tbl["tencent_tmt"]["enabled"].value_or(false);
         settings.tencent_tmt.secret_id = tbl["tencent_tmt"]["secret_id"].value_or(std::string());
         settings.tencent_tmt.secret_key = tbl["tencent_tmt"]["secret_key"].value_or(std::string());

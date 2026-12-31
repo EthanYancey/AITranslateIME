@@ -1,85 +1,55 @@
-# 水杉输入法
+# AITranslateIME
 
-[官网](https://msime.app) · [用户文档](https://msime.app/docs/) · [隐私说明](PRIVACY.md) · [代码签名策略 / Code signing policy](docs/code-signing-policy.md) · [English README](README.en.md)
+AITranslateIME 是以开源输入法水杉（msime-windows）为基座的 Windows 10 / 11 实时翻译输入法。它保留水杉原有的拼音、双拼、五笔、注音、日语、词库、皮肤与本地优先能力，并在其上增加“输入原文 -> 选目标语言 -> 用译文替换选区”的连续输入流程。
 
-<!-- badges:start -->
-[![CI](https://img.shields.io/github/actions/workflow/status/metasequoiaime/MSIME-Windows/ci.yml?branch=develop&label=CI)](https://github.com/metasequoiaime/MSIME-Windows/actions/workflows/ci.yml)
-[![CodeQL](https://img.shields.io/github/actions/workflow/status/metasequoiaime/MSIME-Windows/codeql.yml?branch=develop&label=CodeQL)](https://github.com/metasequoiaime/MSIME-Windows/actions/workflows/codeql.yml)
-[![Release](https://img.shields.io/github/v/release/metasequoiaime/MSIME-Windows?include_prereleases&label=release)](https://github.com/metasequoiaime/MSIME-Windows/releases)
-[![Downloads](https://img.shields.io/github/downloads/metasequoiaime/MSIME-Windows/total?label=downloads)](https://github.com/metasequoiaime/MSIME-Windows/releases)
-[![License](https://img.shields.io/github/license/metasequoiaime/MSIME-Windows)](LICENSE)
-[![Stars](https://img.shields.io/github/stars/metasequoiaime/MSIME-Windows?style=flat)](https://github.com/metasequoiaime/MSIME-Windows/stargazers)
-<!-- badges:end -->
+> **状态：开发中。** 当前仓库已建立规格、可移植的翻译交互核心与产品边界；完整 Windows TSF 实机输入闭环仍按 [tickets](docs/tickets/README.md) 推进。未完成 Windows 真机验收前，不把逻辑测试通过当作输入法已可交付。
 
-一款开源的自由 Windows 输入法，面向 Windows 10 / Windows 11，采用纯 TSF 方案。
+## 基座与声明
 
-## 下载与安装
+1. 本项目基座为上游的水杉输入法 [msime-windows](https://github.com/metasequoiaime/msime-windows)。原 README 见 [README.upstream.md](README.upstream.md)。英文原版见 [README.upstream.en.md](README.upstream.en.md)。
+2. Dota 2 及其英雄、物品名称归 Valve 所有，本项目与 Valve 无关。
 
-- **安装包**：[Releases](https://github.com/metasequoiaime/MSIME-Windows/releases)，或[官网下载页](https://msime.app/download/)
-- **安装步骤与常见问题**：[docs/guide/installation.md](docs/guide/installation.md)
+上游水杉输入法及本项目均遵循 GPL-3.0，见 [LICENSE](LICENSE) 与 [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt)。`README.upstream.md`、`README.upstream.en.md` 与 `docs/development/upstream-collaboration-rules.md` 保留上游原文，便于核对来源与义务；产品行为以本仓库 [SPEC.md](SPEC.md) 为准。
 
-安装后用 `Win + 空格` 切换到水杉输入法。如果切换不过去、Server 反复退出或设置窗口一闪即关，多半是缺少 Visual C++ 2015–2022 Redistributable（**x64**），处理办法见安装文档的常见问题。
+## 目标体验
 
-其他平台：[macOS 与 iOS](https://github.com/metasequoiaime/MSIME-Apple) · [Linux](https://github.com/metasequoiaime/MSIME-Linux)
+- **保留默认输入能力。** 实时翻译关闭时，水杉原有输入、候选、翻页、上屏和快捷键行为不变。
+- **原文进入可替换选区。** 开启实时翻译后，完成一次候选上屏时，刚写入的原文由 TSF 选区圈住，并绑定当前焦点与文本范围。
+- **回车只做当前状态的事。** 组合期回车仍是原来的选候选/上屏；上屏后的裸回车打开目标语言下拉；下拉中按上/下切换，再按回车确认译文；译文替换完成后的下一次回车才回到聊天框等宿主程序。
+- **旧结果不能串窗口。** 每个翻译任务携带客户端、激活代次、焦点令牌、组合代次和原文快照。应用焦点、输入框或选区原文变化后，迟到结果作废。
+- **云端与本地分开。** 设置页在“词库”下方新增“AI 翻译”：云端模块使用 OpenAI 兼容接口，API Key 沿用本机 DPAPI 保护；本地后训练模型先提供说明与稳定接口，不在首版下载或推理。
+- **行业词库独立管理。** 词库页新增“行业词汇”，首期面向游戏行业的 Dota 2 术语；与通用词表的优先级和调权策略留待投产前确认。
 
-## 参与贡献
+## 平台与安装边界
 
-本项目现在及未来都会保持 100% 开源，欢迎提交 PR，也接受借助 AI 完成的 PR，唯一的请求是友善交流。不会写 TSF 或 C++ 也没关系。
+支持平台与水杉 Windows 端一致：Windows 10 / Windows 11，安装包同时提供 x64 与 32 位组件。
 
-Issue 已经逐条核过并按可接手程度打了标签，可以直接筛：
+安装程序需要遵守 Windows TSF 与 `uiAccess` 的目录约束：
 
-- [good first issue](https://github.com/metasequoiaime/MSIME-Windows/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)——改动小，根因和修法已经写明
-- [no-code](https://github.com/metasequoiaime/MSIME-Windows/issues?q=is%3Aissue+is%3Aopen+label%3Ano-code)——不需要写代码：图标资源、词库条目、文档、调研
-- [help wanted](https://github.com/metasequoiaime/MSIME-Windows/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22)——根因明确、改动中等
-- [needs-design](https://github.com/metasequoiaime/MSIME-Windows/issues?q=is%3Aissue+is%3Aopen+label%3Aneeds-design)——方案未定，先在 Issue 里讨论再动手
+- TSF 文本服务 DLL 安装到 `%SystemRoot%\System32\IME\MetasequoiaIME\<版本>`，32 位组件安装到对应 `SysWOW64` 路径；
+- 常驻 Server、设置程序等程序本体安装在 `%ProgramFiles%` 下的受信任目录；
+- 词库、用户配置、行业词汇、模型与日志所在的**用户数据目录**由用户在安装时选择，可放到其他磁盘，升级与卸载按既有标记规则迁移或保留。
 
-写代码、写文档、整理词库、测试 Bug、制作教程，都是非常有价值的开源贡献。可以纯手写，也可以借助 AI；但请认真检查和测试，并注意不要在 PR、Issue、截图或日志中泄露 API Key 等敏感信息。完整的贡献约定见[贡献指南](https://github.com/metasequoiaime/.github/blob/main/CONTRIBUTING.md)。
+安装向导会明确显示固定程序目录及原因，并把可修改的数据目录与不可自由移动的 TSF DLL 分开说明。细节见 [安装与数据路径说明](docs/guide/installation.md)。
 
-**要动代码的话，本仓的环境要求、从源码构建、打包和提交前检查全部写在 [CONTRIBUTING.md](CONTRIBUTING.md) 里。**
+## 当前代码入口
 
-输入引擎、词库和其他平台的源码都在主仓库 [metasequoiaime/msime](https://github.com/metasequoiaime/msime)，Windows 版的改动如果涉及共享引擎，也请在那里提 issue。
+| 内容 | 位置 |
+|---|---|
+| 产品行为、状态机、安全边界与验收标准 | [SPEC.md](SPEC.md) |
+| 分阶段任务与完成状态 | [docs/tickets/README.md](docs/tickets/README.md) |
+| 可移植翻译流程核心 | `server/src/ai_translate/` |
+| Dota 2 行业词汇数据 | `resources/industry/game/dota2.tsv` |
+| 原生 Windows 输入基座与设置界面 | `windows/`、`server/`、`engine/`、`ui/` |
+| 上游原版构建说明 | [README.upstream.md](README.upstream.md) |
 
-## 文档
+## 本地验证
 
-- [功能说明](docs/guide/features.md)：功能简介、各功能的用法与软件截图
-- [项目结构](docs/development/project-structure.md)：目录职责与引擎来源
-- [文档索引](docs/README.md)：全部开发文档与决策记录
+```bash
+node scripts/check-agent-docs.mjs
+python3 -m unittest discover -s tests -p 'test_aitranslate.py'
+bash scripts/test-aitranslate-portable.sh
+bash scripts/check-structure.sh
+```
 
-## 代码签名策略
-
-Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
-
-签名范围、团队角色（Committers / Reviewers / Approvers）、构建与发布流程以及当前状态见 [Code signing policy](docs/code-signing-policy.md)，隐私说明见 [PRIVACY.md](PRIVACY.md)。
-
-## 开源协议
-
-GPL-3.0。
-
-## 参考
-
-### Windows 开源输入法参考
-
-以下是一些 Windows 的开源输入法的参考项目。
-
-- [Microsoft TSF IME Demo](https://github.com/microsoft/Windows-classic-samples/tree/main/Samples/IME/cpp/SampleIME)
-- [weasel](https://github.com/rime/weasel)
-- [PIME](https://github.com/EasyIME/PIME)
-- [WindInput](https://github.com/huanfeng/WindInput)
-
-### 一些其他输入法相关的资源
-
-- 微软双拼方案来源：<https://www.bilibili.com/opus/550351671882601523>
-
-<!-- star-history:start -->
-## Star History
-
-<a href="https://star-history.com/#metasequoiaime/MSIME-Windows&Date">
-  <img src="https://api.star-history.com/svg?repos=metasequoiaime/MSIME-Windows&type=Date" alt="Star History Chart" width="600">
-</a>
-<!-- star-history:end -->
-
-## 赞赏支持
-
-如果水杉输入法对您有帮助，欢迎请我吃个烤红薯/烤玉米/烤栗子/烤白果。
-
-<img src="docs/images/sponsor-wechat.jpg" width="300" alt="苏小凡 Channel 的微信赞赏码">
+Windows 组件仍按上游说明用 CMake/Ninja 构建；真实 TSF 按键、选区替换和 Dota 2 窗口行为必须在 Windows 真机或项目 Windows CI 验证，macOS 上的单元测试不能替代该项证据。

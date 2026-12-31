@@ -7,6 +7,7 @@
 #include "config/ai_provider.h"
 #include "ai/ai_candidate_position.h"
 #include "ai/chat_request_params.h"
+#include "ai_translate/language_catalog.h"
 #include "cloud/bilibili_translation.h"
 #include "voice-input/voice_providers.h"
 
@@ -226,6 +227,87 @@ bool SetConfiguredVoiceInputBool(const std::string &key, bool value)
 AiAssistantConfig GetConfiguredAiAssistant()
 {
     return CurrentImeSettings()->ai;
+}
+
+AiTranslateConfig GetConfiguredAiTranslate()
+{
+    return CurrentImeSettings()->ai_translate;
+}
+
+bool SetConfiguredAiTranslateBool(const std::string &key, bool value)
+{
+    if (key != "enabled")
+        return false;
+    return EditImeSettings([&](ImeSettings &settings) {
+        if (!WriteConfiguredValue("ai_translate", key, value ? "true" : "false"))
+            return false;
+        settings.ai_translate.enabled = value;
+        return true;
+    });
+}
+
+bool SetConfiguredAiTranslateString(const std::string &key, const std::string &value)
+{
+    std::string stored = AiTranslate::TrimAscii(value);
+    std::string AiTranslateConfig::*field = nullptr;
+    if (key == "provider")
+    {
+        stored = AiTranslate::LowerAscii(stored);
+        if (stored != "deepseek" && stored != "openai" && stored != "ollama" && stored != "custom")
+            return false;
+        field = &AiTranslateConfig::provider;
+    }
+    else if (key == "endpoint")
+    {
+        if (stored.empty() || stored.size() > 2048)
+            return false;
+        field = &AiTranslateConfig::endpoint;
+    }
+    else if (key == "model")
+    {
+        if (stored.empty() || stored.size() > 200)
+            return false;
+        field = &AiTranslateConfig::model;
+    }
+    else if (key == "api_key")
+    {
+        if (stored.size() > 4096)
+            return false;
+        field = &AiTranslateConfig::api_key;
+    }
+    else if (key == "json_mode")
+    {
+        if (!ChatCompletions::IsValidJsonMode(stored))
+            return false;
+        field = &AiTranslateConfig::json_mode;
+    }
+    if (!field)
+        return false;
+    return EditImeSettings([&](ImeSettings &settings) {
+        if (!WriteConfiguredValue("ai_translate", key, EscapeTomlBasicString(stored)))
+            return false;
+        settings.ai_translate.*field = stored;
+        return true;
+    });
+}
+
+bool SetConfiguredAiTranslateLanguages(const std::vector<std::string> &languages)
+{
+    const std::vector<std::string> normalized = AiTranslate::NormalizeLanguageList(languages);
+    std::string literal = "[";
+    for (std::size_t i = 0; i < normalized.size(); ++i)
+    {
+        if (i != 0)
+            literal += ", ";
+        literal += "\"" + normalized[i] + "\"";
+    }
+    literal += "]";
+    return EditImeSettings([&](ImeSettings &settings) {
+        if (!WriteConfiguredValue("ai_translate", "languages", literal))
+            return false;
+        settings.ai_translate.languages = normalized;
+        return true;
+    });
 }
 
 static bool SaveAiProviderStore(const AiAssistantConfig &ai)

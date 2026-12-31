@@ -49,3 +49,32 @@ endif()
 
 include(CTest)
 add_test(NAME portable_tests COMMAND portable_tests)
+
+# AITranslateIME realtime translation core. Same bare-C++ rules as portable_tests:
+# no Windows headers, no analytics or network calls, so sanitizers run on Linux.
+add_executable(aitranslate_portable_tests
+    "${CMAKE_CURRENT_SOURCE_DIR}/../aitranslate/test_ai_translate_portable.cpp"
+    "${SERVER_ROOT}/src/ai_translate/language_catalog.cpp"
+    "${SERVER_ROOT}/src/ai_translate/term_catalog.cpp"
+    "${SERVER_ROOT}/src/ai_translate/translation_flow.cpp"
+    "${SERVER_ROOT}/src/ai_translate/cloud_contract.cpp"
+)
+target_include_directories(aitranslate_portable_tests PRIVATE
+    "${SERVER_ROOT}" "${SERVER_ROOT}/src" "${SERVER_ROOT}/..")
+target_compile_features(aitranslate_portable_tests PRIVATE cxx_std_17)
+target_compile_definitions(aitranslate_portable_tests PRIVATE
+    AITRANSLATE_REPO_ROOT="${SERVER_ROOT}/..")
+
+if(MSIME_PORTABLE_TESTS_SANITIZE AND NOT MSVC)
+    target_compile_options(aitranslate_portable_tests PRIVATE
+        -fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=all -g)
+    target_link_options(aitranslate_portable_tests PRIVATE -fsanitize=address,undefined)
+endif()
+
+if(MSVC)
+    target_compile_options(aitranslate_portable_tests PRIVATE /utf-8)
+else()
+    target_compile_options(aitranslate_portable_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
+endif()
+
+add_test(NAME aitranslate_portable_tests COMMAND aitranslate_portable_tests)

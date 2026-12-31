@@ -1,4 +1,5 @@
 #include "config/value_config_items.h"
+#include "config/ime_config.h"
 #include "settings/settings_config_bridge.h"
 #include "tests/includes/test_config_fixture.h"
 #include "tests/includes/test_framework.h"
@@ -19,6 +20,7 @@ namespace
 namespace json = boost::json;
 
 const std::set<std::string> kShownButNotWritable = {
+    "ai_translate.api_key_set",
     "ai_assistant.endpoints",
     "ai_assistant.models",
     "ai_assistant.providers",
@@ -230,4 +232,37 @@ TEST_CASE(SettingsSnapshotNeverExposesSyncSecrets)
     test::Check(cleared.at("s3_secret_key_set").as_bool(), "s3 secret key presence changed unexpectedly");
     test::Check(cleared.at("s3_secret_key").as_string().empty(),
                 "s3 secret key must stay out of the snapshot after clearing the webdav password");
+}
+
+TEST_CASE(SettingsSnapshotNeverExposesAiTranslateSecretAndNormalizesLanguages)
+{
+    const test::IsolatedConfig config(L"settings-bridge-ai-translate");
+    std::ifstream shipped(std::filesystem::u8path(MSIME_DEFAULT_CONFIG_PATH), std::ios::binary);
+    test::Check(static_cast<bool>(shipped), "cannot open config.default.toml");
+    const std::string file{std::istreambuf_iterator<char>(shipped), std::istreambuf_iterator<char>()};
+    config.Load(file);
+    test::Check(settings_config_bridge::ApplyConfigUpdate(
+                    {{"path", "ai_translate.api_key"}, {"value", "sk-real-ai-translate"}}),
+                "cannot set AI translate key");
+    json::object shown = SnapshotData(config);
+    const json::object &section = shown.at("ai_translate").as_object();
+    test::Check(section.at("api_key").as_string().empty(), "AI translate key must stay out of the snapshot");
+    test::Check(section.at("api_key_set").as_bool(), "AI translate key presence is missing");
+    test::Check(GetConfiguredAiTranslate().api_key == "sk-real-ai-translate", "AI translate key was not stored");
+
+    test::Check(settings_config_bridge::ApplyConfigUpdate(
+                    {{"path", "ai_translate.languages"}, {"value", json::array{" FR ", "unknown", "en", "fr", "ja"}}}),
+                "cannot update AI translate languages");
+    const auto languages = GetConfiguredAiTranslate().languages;
+    test::Check(languages == std::vector<std::string>({"fr", "en", "ja"}),
+                "language order was not normalized and preserved");
+    shown = SnapshotData(config);
+    test::Check(shown.at("ai_translate").as_object().at("languages").as_array().size() == 3,
+                "normalized languages missing from snapshot");
+
+    test::Check(settings_config_bridge::ApplyConfigUpdate({{"path", "ai_translate.api_key"}, {"value", ""}}),
+                "cannot clear AI translate key");
+    shown = SnapshotData(config);
+    test::Check(!shown.at("ai_translate").as_object().at("api_key_set").as_bool(),
+                "cleared AI translate key still reported as saved");
 }

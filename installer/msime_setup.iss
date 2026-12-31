@@ -20,7 +20,7 @@
 ; 上面两条都不把 PDB 打进包；要带符号用 .\test-symbols.ps1。
 ; 本仓库不包含任何预置代码签名证书。
 
-#define MyAppName      "Metasequoia IME 水杉输入法"
+#define MyAppName      "AITranslateIME"
 ; Compile-Installer.ps1 用 ISCC /D 覆盖这两项；保留默认值让直接编译本文件仍然可用。
 #ifndef MyAppVersion
 #define MyAppVersion   "0.0.1"
@@ -31,7 +31,7 @@
 #ifndef MyVersionInfo
 #define MyVersionInfo  "0.0.1"
 #endif
-#define MyAppPublisher "Metasequoia"
+#define MyAppPublisher "AITranslateIME"
 #define MyAppExeName   "MetasequoiaImeServer.exe"
 #define MySettingsExeName "MetasequoiaImeSettings.exe"
 ; 与 settings_app.cpp / settings_launcher.cpp 的 kQuitSettings 保持一致：WM_APP + 5。
@@ -625,9 +625,9 @@ begin
     Server 带 uiAccess=true，只有装在受信任目录里这个标志才生效。}
   DataDirPage := CreateInputDirPage(
     wpLicense,
-    '选择数据位置',
-    '输入法数据存放在哪里',
-    '请选择输入法数据（词库、配置、皮肤）的存放位置。',
+    '设置用户数据位置',
+    'AITranslateIME 的用户数据放在哪里',
+    '程序本体固定安装在 Program Files，TSF 文本服务 DLL 固定在系统目录（Windows TSF 与 uiAccess 要求）。这里只选择用户数据目录，可放到其他磁盘：词库、行业词汇、配置、皮肤、日志及后续本地模型。',
     True,
     'metasequoiaime'
   );
@@ -730,8 +730,10 @@ function UpdateReadyMemo(
   Space, NewLine, MemoUserInfoInfo, MemoDirInfo, MemoTypeInfo,
   MemoComponentsInfo, MemoGroupInfo, MemoTasksInfo: String): String;
 begin
-  Result := MemoDirInfo + NewLine + NewLine +
-    '数据目录（词库、用户配置、皮肤）：' + NewLine + Space + GetDataDir('');
+  Result := '程序本体与 TSF 组件（目录固定，受 TSF / uiAccess 约束）：' + NewLine + Space +
+      ExpandConstant('{commonpf64}\metasequoiaime') + NewLine + Space +
+      ExpandConstant('{#MyTsfRoot64}') + '（32 位组件位于 SysWOW64）' + NewLine + NewLine +
+    '用户数据目录（可修改，可放在其他磁盘）：' + NewLine + Space + GetDataDir('');
   if CompareText(GetDataDir(''), ResolvePreviousDataDir) <> 0 then
     Result := Result + NewLine + NewLine +
       '现有数据将从这里迁移：' + NewLine + Space + ResolvePreviousDataDir;

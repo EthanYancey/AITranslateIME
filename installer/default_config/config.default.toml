@@ -783,6 +783,23 @@ lookup_candidate_ctrl_shift_enter = false # Ctrl+Shift+Enter 查询高亮候选�
 lookup_preedit_ctrl_alt_enter = false # Ctrl+Alt+Enter 查询当前预编辑；需先开启 enabled
 english_popup = true # 英文候选模式下把 DR Dict 弹窗停靠在候选窗旁，显示高亮候选的词典释义（DR Dict 没在运行时不显示）；需先开启 enabled
 #
+# AI Translate
+# AI 翻译
+#
+[ai_translate]
+# 实时翻译：上屏后的原文进入可替换选区，回车打开语言下拉，确认后用译文替换。
+enabled = false
+provider = "deepseek"
+endpoint = "https://api.deepseek.com/chat/completions"
+model = "deepseek-v4-flash"
+# 云端 API Key：占位符或空值表示尚未配置；写入时由本机 DPAPI 保护。
+api_key = "<YOUR_AI_TRANSLATE_TOKEN>"
+# auto | force | off；Ollama 等本机服务在 auto 下不附带 response_format。
+json_mode = "auto"
+# 语言下拉的顺序；未知或重复代码在加载时会清理，空列表回退到 en。
+languages = ["en", "fr", "ru", "de", "ja", "ko"]
+
+#
 # AI Assistant
 # AI 辅助
 #

@@ -421,9 +421,12 @@ VisualPtr BuildDictionaryPage(PageContext &context)
     // .dict-card
     auto cardBody = std::make_shared<Column>(0.0f);
     auto tabs = std::make_shared<DictTabs>(
-        std::vector<std::wstring>{L"全拼词库", L"五笔词库", L"英文词库", L"字母词", L"日语词库"});
+        std::vector<std::wstring>{L"全拼词库", L"五笔词库", L"英文词库", L"字母词", L"日语词库", L"行业词汇"});
     cardBody->Add(tabs);
-    panel->AddTo(*cardBody);
+    auto panelBody = std::make_shared<Column>(0.0f);
+    panel->AddTo(*panelBody);
+    auto panelHide = std::make_shared<Hideable>(panelBody);
+    cardBody->Add(panelHide);
     auto card = std::make_shared<PageCard>(cardBody, PageCard::Style::DictCard, Thickness{});
     page.AddRaw(card);
 
@@ -448,11 +451,7 @@ VisualPtr BuildDictionaryPage(PageContext &context)
     // 五笔标签页管理「输入」页选的那一版码表（86 / 98 / 新世纪）：三版共用一个标签，词库 id 随配置走。
     SettingsModel *model = &context.model;
     const auto wubiDictionary = [model]() { return WubiDictionaryId(model->GetString("input.wubi_schema")); };
-    tabs->SetOnSelect([panel, wubiDictionary](size_t index) {
-        static const char *const kDictionaries[] = {"quanpin", "wubi", "english", "latin", "japanese"};
-        const std::string dictionary = kDictionaries[std::min<size_t>(index, std::size(kDictionaries) - 1)];
-        panel->SetDictionary(dictionary == "wubi" ? wubiDictionary() : dictionary);
-    });
+    auto industrySelected = std::make_shared<bool>(false);
     std::weak_ptr<DictionaryPanel> weakPanel = panel;
     context.OnConfig([weakPanel, wubiDictionary]() {
         // 在五笔标签页上时换了码表版本，跟着换到那一版的表。
@@ -460,9 +459,9 @@ VisualPtr BuildDictionaryPage(PageContext &context)
         if (locked && IsWubiDictionaryId(locked->Dictionary()) && locked->Dictionary() != wubiDictionary())
             locked->SetDictionary(wubiDictionary());
     });
-    panel->SetOnModeChanged([weakPanel, hans, hansTitle]() {
+    panel->SetOnModeChanged([weakPanel, hans, hansTitle, industrySelected]() {
         auto locked = weakPanel.lock();
-        if (!locked)
+        if (!locked || *industrySelected)
             return;
         // 纯汉字导入按当前标签页出码；英文词库收不了纯汉字，整块隐藏。字母词页换成按词导入、自动注音。
         const std::string &dictionary = locked->Dictionary();
@@ -489,7 +488,8 @@ VisualPtr BuildDictionaryPage(PageContext &context)
         }
         std::shared_ptr<SeedDictionaryManager> manager_;
     };
-    page.AddRaw(std::make_shared<SeedHolder>(seedCard, seeds));
+    auto seedHide = std::make_shared<Hideable>(std::make_shared<SeedHolder>(seedCard, seeds));
+    page.AddRaw(seedHide);
 
     // .dict-export-section: padding-top 18px, padding-bottom 0.
     auto exportBody = std::make_shared<Column>(0.0f);
@@ -504,8 +504,80 @@ VisualPtr BuildDictionaryPage(PageContext &context)
     exportBody->Add(MakeExportRow(L"导出日语用户词库", [panel]() { panel->Export("japanese"); }, 62.0f, true));
     exportBody->Add(MakeExportRow(L"导出英文用户词库", [panel]() { panel->Export("english"); }, 62.0f, true));
     exportBody->Add(MakeExportRow(L"导出字母词用户词库", [panel]() { panel->Export("latin"); }, 62.0f, true));
-    page.AddRaw(std::make_shared<PageCard>(exportBody, PageCard::Style::Section, Thickness{16.0f, 16.0f, 16.0f, 0.0f}),
-                kPageGap);
+    auto exportHide = std::make_shared<Hideable>(
+        std::make_shared<PageCard>(exportBody, PageCard::Style::Section, Thickness{16.0f, 16.0f, 16.0f, 0.0f}));
+    page.AddRaw(exportHide, kPageGap);
+
+    // 行业词汇：首期随包展示游戏行业（Dota 2）的只读术语。与通用词库分开，
+    // 投产前再决定词表优先级与候选调权；这里不把术语偷偷写进用户拼音词库。
+    auto industryBody = std::make_shared<Column>(0.0f);
+    industryBody->SetPadding({16.0f, 18.0f, 16.0f, 18.0f});
+    industryBody->Add(MakeTitle(L"游戏行业 · Dota 2"));
+    industryBody->Add(MakeFadedCaption(L"首期内置只读术语表，用于设置展示和云端翻译提示词；不改变通用词库的候选排序。"
+                                       L"Dota 2 及其英雄、物品名称归 Valve 所有，本项目与 Valve 无关。"));
+    struct PreviewRow
+    {
+        const wchar_t *category;
+        const wchar_t *english;
+        const wchar_t *chinese;
+    };
+    static constexpr PreviewRow kPreviewRows[] = {
+        {L"物品", L"Black King Bar (BKB)", L"黑皇杖"},
+        {L"物品", L"Aegis of the Immortal", L"不朽之守护 / 不朽盾"},
+        {L"机制", L"Roshan", L"肉山"},
+        {L"机制", L"gank", L"抓人 / 游走击杀"},
+        {L"机制", L"missing / MIA", L"敌人消失"},
+        {L"机制", L"Smoke of Deceit", L"诡计之雾"},
+        {L"机制", L"TP", L"回城卷轴"},
+        {L"机制", L"ward", L"眼"},
+        {L"机制", L"buyback", L"买活"},
+        {L"机制", L"group up", L"集合"},
+        {L"定位", L"carry", L"核心 / 一号位"},
+        {L"定位", L"mid", L"中单"},
+        {L"定位", L"offlane", L"劣势路"},
+        {L"定位", L"support", L"辅助"},
+        {L"英雄", L"Invoker", L"祈求者"},
+        {L"英雄", L"Anti-Mage", L"敌法师"},
+        {L"英雄", L"Pudge", L"帕吉 / 屠夫"},
+        {L"聊天", L"gg", L"打得不错 / 认输"},
+    };
+    auto rows = std::make_shared<Column>(0.0f);
+    for (const auto &row : kPreviewRows)
+    {
+        auto line = std::make_shared<Row>(10.0f);
+        line->SetPadding({0.0f, 6.0f, 0.0f, 6.0f});
+        TextStyle categoryStyle = CaptionStyle();
+        categoryStyle.size = kFontCaption;
+        line->Add(std::make_shared<Label>(row.category, categoryStyle, TextRole::Muted));
+        TextStyle englishStyle = BodyStyle();
+        englishStyle.weight = kWeightMedium;
+        line->Add(std::make_shared<Label>(row.english, englishStyle), 1.0f);
+        line->Add(std::make_shared<Label>(row.chinese, BodyStyle(), TextRole::Secondary), 1.0f);
+        rows->Add(line);
+    }
+    industryBody->Add(rows);
+    auto industryHide = std::make_shared<Hideable>(
+        std::make_shared<PageCard>(industryBody, PageCard::Style::Section, Thickness{}), false);
+    page.AddRaw(industryHide, kPageGap);
+
+    tabs->SetOnSelect(
+        [panel, wubiDictionary, panelHide, hans, seedHide, exportHide, industryHide, industrySelected](size_t index) {
+            static const char *const kDictionaries[] = {"quanpin", "wubi", "english", "latin", "japanese"};
+            const bool showIndustry = index >= std::size(kDictionaries);
+            *industrySelected = showIndustry;
+            panelHide->SetVisible(!showIndustry);
+            seedHide->SetVisible(!showIndustry);
+            exportHide->SetVisible(!showIndustry);
+            industryHide->SetVisible(showIndustry);
+            if (showIndustry)
+            {
+                hans->SetVisible(false);
+                return;
+            }
+            const std::string dictionary = kDictionaries[std::min<size_t>(index, std::size(kDictionaries) - 1)];
+            panel->SetDictionary(dictionary == "wubi" ? wubiDictionary() : dictionary);
+            hans->SetVisible(dictionary != "english" && dictionary != "japanese");
+        });
 
     // The panel lives as long as the page; the page visual keeps it alive through the
     // callbacks above, which hold it by value.

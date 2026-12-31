@@ -233,6 +233,7 @@ const std::vector<PageInfo> &Pages()
         {"translation-settings", L"翻译与英文候选", icons::kLanguages, L"输入", &BuildTranslationPage},
         {"shortcut", L"快捷键", icons::kCommand, L"输入", &BuildShortcutPage},
         {"dict", L"词库", icons::kBookOpen, L"输入", &BuildDictionaryPage},
+        {"ai-translate-settings", L"AI 翻译", icons::kLanguages, L"输入", &BuildAiTranslatePage},
         {"appearance", L"外观", icons::kPalette, L"个性化", &BuildAppearancePage},
         {"skin", L"皮肤", icons::kShirt, L"个性化", &BuildSkinPage},
         {"floating-toolbar", L"悬浮工具栏", icons::kPanelTop, L"个性化", &BuildFloatingToolbarPage},

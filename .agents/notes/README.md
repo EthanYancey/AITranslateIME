@@ -43,7 +43,7 @@ Status: implemented
 
 ## 什么时候写
 
-见根 [`AGENTS.md`〈决策记录〉](../../AGENTS.md#决策记录)。改错别字、调格式、不改变行为的重命名不记。
+见[上游协作规则〈决策记录〉](../../docs/development/upstream-collaboration-rules.md#决策记录)。改错别字、调格式、不改变行为的重命名不记。
 
 ## 取代与否决
 

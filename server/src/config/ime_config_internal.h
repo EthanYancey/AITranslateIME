@@ -253,6 +253,7 @@ struct ImeSettings
     std::string theme_mode = "system";
     VoiceInputConfig voice;
     AiAssistantConfig ai;
+    AiTranslateConfig ai_translate;
     TencentTmtConfig tencent_tmt;
     AliyunMtConfig aliyun_mt;
     CustomTranslationConfig custom_translation;

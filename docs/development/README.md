@@ -8,3 +8,4 @@
 | [user-data-sync.md](user-data-sync.md) | 用户数据同步的合并规则、远端布局与传输 |
 | [release-testing.md](release-testing.md) | 发版前实测：全部功能的清单、自动测试脚本、不看截图读候选 |
 | [product-release.md](product-release.md) | 产品版本组合、发版链条与签名 |
+| [upstream-collaboration-rules.md](upstream-collaboration-rules.md) | 上游水杉仓库的原始协作、组件边界与实测规则（保留原文） |

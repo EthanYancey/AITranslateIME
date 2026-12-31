@@ -1,6 +1,6 @@
 # AGENTS.md — server
 
-组织级约定见 [组织 AGENTS.md](https://github.com/metasequoiaime/.github/blob/main/AGENTS.md)，组件之间的边界见[仓库根 AGENTS.md](../AGENTS.md#组件之间的边界)。本文件补充本组件的实现、数据和验证规则，路径都相对于 `server/`。
+组织级约定见 [组织 AGENTS.md](https://github.com/metasequoiaime/.github/blob/main/AGENTS.md)，组件之间的边界见[上游协作规则](../docs/development/upstream-collaboration-rules.md#组件之间的边界)。本文件补充本组件的实现、数据和验证规则，路径都相对于 `server/`。
 
 本组件是常驻后端进程：输入引擎与候选状态、配置、词典、Named Pipe 服务，以及候选窗、悬浮工具栏、托盘菜单（`msimeui` Direct2D presenter）。设置窗口（`MetasequoiaImeSettings.exe`）由本组件的 `server/src/settings/` 单独构成一个进程，不在服务端进程内。
 

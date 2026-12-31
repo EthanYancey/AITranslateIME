@@ -30,6 +30,8 @@ jobs:
         run: bash scripts/ci/check-developer-paths.sh
       - name: Check structural rules
         run: bash scripts/check-structure.sh
+      - name: Check root agent documentation contract
+        run: node scripts/check-agent-docs.mjs
       - name: Test structural rules
         if: ${{ !cancelled() }}
         run: python3 -B -m unittest discover -s scripts/ci -p 'test_*.py'

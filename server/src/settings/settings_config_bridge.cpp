@@ -128,6 +128,7 @@ std::wstring BuildConfigMessage(const SkinCatalogView &skins)
 
     const VoiceInputConfig &voice = GetConfiguredVoiceInput();
     const AiAssistantConfig &ai = GetConfiguredAiAssistant();
+    const AiTranslateConfig ai_translate = GetConfiguredAiTranslate();
     const TencentTmtConfig &tencent_tmt = GetConfiguredTencentTmt();
     const CustomTranslationConfig &custom_translation = GetConfiguredCustomTranslation();
     const AliyunMtConfig &aliyun_mt = GetConfiguredAliyunMt();
@@ -408,6 +409,16 @@ std::wstring BuildConfigMessage(const SkinCatalogView &skins)
             {"stream_inline_preedit", voice.stream_inline_preedit},
             {"commit_mode", voice.commit_mode},
             {"copy_to_clipboard", voice.copy_to_clipboard}}},
+          {"ai_translate",
+           {{"enabled", ai_translate.enabled},
+            {"provider", ai_translate.provider},
+            {"endpoint", ai_translate.endpoint},
+            {"model", ai_translate.model},
+            // 密钥不回传给设置页，只告知是否已保存。
+            {"api_key", ""},
+            {"api_key_set", !ai_translate.api_key.empty()},
+            {"json_mode", ai_translate.json_mode},
+            {"languages", ai_translate.languages}}},
           {"ai_assistant",
            {{"enabled", ai.enabled},
             {"provider", ai.provider},
@@ -694,6 +705,27 @@ bool ApplyConfigUpdate(const json::object &data)
             return SetConfiguredVoiceInputString(key, json::value_to<std::string>(value));
         if (value.is_int64())
             return SetConfiguredVoiceInputInt(key, static_cast<int>(value.as_int64()));
+        return false;
+    }
+    if (path.rfind("ai_translate.", 0) == 0)
+    {
+        const std::string key = path.substr(std::string("ai_translate.").size());
+        const json::value &value = data.at("value");
+        if (key == "enabled" && value.is_bool())
+            return SetConfiguredAiTranslateBool(key, json::value_to<bool>(value));
+        if (value.is_string())
+            return SetConfiguredAiTranslateString(key, json::value_to<std::string>(value));
+        if (key == "languages" && value.is_array())
+        {
+            std::vector<std::string> languages;
+            for (const auto &item : value.as_array())
+            {
+                if (!item.is_string())
+                    return false;
+                languages.push_back(json::value_to<std::string>(item));
+            }
+            return SetConfiguredAiTranslateLanguages(languages);
+        }
         return false;
     }
     if (path.rfind("ai_assistant.", 0) == 0)

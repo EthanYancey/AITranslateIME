@@ -4,7 +4,7 @@
 
 | 规则 | 定义在 |
 |---|---|
-| 进程与组件边界、协议的唯一来源 | [根 AGENTS.md〈组件之间的边界〉](../AGENTS.md#组件之间的边界) |
+| 进程与组件边界、协议的唯一来源 | [上游协作规则〈组件之间的边界〉](development/upstream-collaboration-rules.md#组件之间的边界) |
 | 握手、版本与能力位、新旧两端的兼容 | [engine/contracts/README.md](../engine/contracts/README.md) |
 | TSF 侧收发消息的规则 | [windows/AGENTS.md〈IPC 协议〉](../windows/AGENTS.md#ipc-协议单一契约) |
 | 按键处理失败时用户看到什么 | [windows/AGENTS.md〈按键失败〉](../windows/AGENTS.md#按键失败不回放) |

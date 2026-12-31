@@ -206,6 +206,20 @@ struct BilibiliTranslateConfig
     std::string model = "Index-Translate-2B";
 };
 
+// [ai_translate] 段：输入法上屏后的实时翻译流程。与 AI 联想和候选词翻译相互独立。
+struct AiTranslateConfig
+{
+    bool enabled = false;
+    // deepseek | openai | ollama | custom
+    std::string provider = "deepseek";
+    std::string endpoint = "https://api.deepseek.com/chat/completions";
+    std::string model = "deepseek-v4-flash";
+    std::string api_key;
+    // auto | force | off
+    std::string json_mode = "auto";
+    std::vector<std::string> languages = {"en", "fr", "ru", "de", "ja", "ko"};
+};
+
 // 候选词翻译读取的整份配置快照。provider 来自 [translation].provider，旧配置没有这个键时由
 // [tencent_tmt]/[aliyun_mt]/[custom_translation]/[niutrans] 的 enabled 布尔在加载时推导；其余字段是各提供方
 // 配置的副本，ai 复用 AI 辅助当前服务商。配置加载和相关设置写入后整份替换，翻译 worker 与
@@ -888,6 +902,10 @@ bool SetConfiguredVoiceInputString(const std::string &key, const std::string &va
 bool SetConfiguredVoiceInputBool(const std::string &key, bool value);
 bool SetConfiguredVoiceInputInt(const std::string &key, int value);
 AiAssistantConfig GetConfiguredAiAssistant();
+AiTranslateConfig GetConfiguredAiTranslate();
+bool SetConfiguredAiTranslateBool(const std::string &key, bool value);
+bool SetConfiguredAiTranslateString(const std::string &key, const std::string &value);
+bool SetConfiguredAiTranslateLanguages(const std::vector<std::string> &languages);
 // Replaces the whole provider registry (settings page "save providers"). Persists the store,
 // keeps the active provider valid (falls back to the first entry when it disappeared) and
 // re-resolves the active endpoint/model/token.

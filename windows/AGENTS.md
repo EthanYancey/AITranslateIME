@@ -1,6 +1,6 @@
 # AGENTS.md — windows
 
-组织级约定见 [组织 AGENTS.md](https://github.com/metasequoiaime/.github/blob/main/AGENTS.md)，组件边界见[仓库根 AGENTS.md](../AGENTS.md#组件之间的边界)，发版见 [docs/development/product-release.md](../docs/development/product-release.md)。本文件只规定 TSF 前端本身：COM / 焦点 / 线程、注册和本目录的构建。路径都相对于 `windows/`。
+组织级约定见 [组织 AGENTS.md](https://github.com/metasequoiaime/.github/blob/main/AGENTS.md)，组件边界见[上游协作规则](../docs/development/upstream-collaboration-rules.md#组件之间的边界)，发版见 [docs/development/product-release.md](../docs/development/product-release.md)。本文件只规定 TSF 前端本身：COM / 焦点 / 线程、注册和本目录的构建。路径都相对于 `windows/`。
 
 ## 本目录地图
 
@@ -213,7 +213,7 @@ session 直接消费；session 自己那次读（`TryReadCommitReplyFromServerPi
 ..\scripts\format.ps1 -Write .\src\Path\Changed.cpp .\src\Path\Changed.h
 ```
 
-这个脚本用的是 CI 钉住的 clang-format 版本（见[根 `AGENTS.md`](../AGENTS.md#构建)），需要 `uvx`。不要用 PATH 上的 `clang-format`。
+这个脚本用的是 CI 钉住的 clang-format 版本（见[上游协作规则〈构建〉](../docs/development/upstream-collaboration-rules.md#构建)），需要 `uvx`。不要用 PATH 上的 `clang-format`。
 
 - COM 出参失败时置空；检查 `HRESULT` / Win32 返回值；所有权不明确时优先沿用项目现有
   `SafeRelease`、RAII 或 teardown 模式，不要混用不兼容的智能指针约定。
@@ -245,7 +245,7 @@ Release：
 .\scripts\lcompile-release.ps1 32
 ```
 
-本目录的 `windows_ipc_contract` 在 x64/x86 上验证协议布局、版本握手与语音分帧；CI 还构建 Server 和 GUI 框架，并在锁定词库上运行 Server 测试。这些检查不能替代真实 TSF 宿主行为回归。按改动范围在真实软件里回归，agent 怎么测见[根 `AGENTS.md`](../AGENTS.md#在实际软件里实测)：
+本目录的 `windows_ipc_contract` 在 x64/x86 上验证协议布局、版本握手与语音分帧；CI 还构建 Server 和 GUI 框架，并在锁定词库上运行 Server 测试。这些检查不能替代真实 TSF 宿主行为回归。按改动范围在真实软件里回归，agent 怎么测见[上游协作规则〈在实际软件里实测〉](../docs/development/upstream-collaboration-rules.md#在实际软件里实测)：
 
 - 至少验证 x64 宿主；协议、注册、资源或发布改动同时验证 x86 DLL；
 - 输入首键、连续输入、空格/数字键盘选词、翻页、退格、光标移动和标点提交；
