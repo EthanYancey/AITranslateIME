@@ -2,7 +2,7 @@
 
 AITranslateIME 是以开源输入法水杉（msime-windows）为基座的 Windows 10 / 11 实时翻译输入法。它保留水杉原有的拼音、双拼、五笔、注音、日语、词库、皮肤与本地优先能力，并在其上增加“输入原文 -> 选目标语言 -> 用译文替换选区”的连续输入流程。
 
-> **状态：M2 Windows 实机测试预览。** T04 已接通：选词上屏后原文进入 TSF 选区，再按裸回车打开语言列表并异步请求云端，上下选择后回车同步替换，旧焦点或旧原文的结果作废。设计见 [Windows 接入说明](docs/development/ai-translate-integration.md)。Windows CI 编译和打包不能替代 T05 真机验收；请按 [发布说明](docs/releases/v0.7.1-m2.md) 在 Windows 11 上体验并反馈记事本、Chromium 与游戏内结果。
+> **当前版本：v0.8.0 正式 Release。** T04 已接通：选词上屏后原文进入 TSF 选区，再按裸回车打开语言列表并异步请求云端，上下选择后回车同步替换，旧焦点或旧原文的结果作废。设计见 [Windows 接入说明](docs/development/ai-translate-integration.md)。请从 [v0.8.0 发布说明](docs/releases/v0.8.0.md) 下载正式版本；Windows CI 编译和打包不能替代 T05 真机验收，实机结果仍须按说明反馈。
 
 ## 基座与声明
 
