@@ -37,6 +37,11 @@ concurrency:
 jobs:
   prepare:
     name: Prepare release metadata
+    # AITranslateIME is a private fork of the upstream project and does not own
+    # upstream's release-please token by default. Keep push-to-main quiet until
+    # the repository explicitly opts in with this variable and configures its
+    # own RELEASE_PLEASE_TOKEN / signing credentials.
+    if: ${{ github.event_name == 'workflow_dispatch' || vars.RELEASE_AUTOMATION_ENABLED == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions:
