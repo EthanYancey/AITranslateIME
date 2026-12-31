@@ -38,6 +38,7 @@
 #include "cloud/cloud_ime.h"
 #include "cloud/cloud_translation.h"
 #include "ai/ai_assistant.h"
+#include "ai_translate/draft_session.h"
 #include "english/english_ime.h"
 #include "config/ime_config.h"
 #include "engine/contracts/long_commit_text.h"
@@ -936,6 +937,54 @@ bool SendCurrentDataToClient(uint64_t client_id, uint64_t activation_epoch, uint
                        typing::Session().Engine()->get_pinyin_sequence_with_cases().size());
         typing::Session().candidate_list().ui.selected_text = L"OutofRange";
         msg_type = Global::DataFromServerMsgType::OutofRange;
+    }
+    auto &ui = typing::Session().candidate_list().ui;
+    const bool ai_draft_enabled = GetConfiguredAiTranslate().enabled && ClientNegotiatedAiTranslationDraft(client_id);
+    if (!ai_draft_enabled)
+        AiTranslateDraft().ClearAll();
+    else if (!typing::Session().input_history().SensitiveField())
+        AiTranslateDraft().Activate(client_id, activation_epoch);
+    else
+        AiTranslateDraft().ClearFor(client_id, activation_epoch);
+    const bool draft_commits = msg_type == Global::DataFromServerMsgType::Normal ||
+                               msg_type == Global::DataFromServerMsgType::CommitExactText ||
+                               msg_type == Global::DataFromServerMsgType::NormalVerbatim;
+    if (ai_draft_enabled && !typing::Session().input_history().SensitiveField() && draft_commits &&
+        !ui.selected_text.empty())
+    {
+        if (AiTranslateDraft().Append(client_id, activation_epoch, ui.selected_text))
+        {
+            const std::wstring draft = AiTranslateDraft().Text();
+            // Selection is staged. Clear the normal input session so the next
+            // candidate starts a new query while TSF keeps the whole draft as
+            // an uncommitted composition.
+            ClearState();
+            ui.selected_text = FanyImeCreatingWord::Format({L"", draft, draft, 0});
+            FANY_IPC_LOGF(L"[msime]: [ipc] ai-draft-stage chars={}", draft.size());
+            return SessionOutlets().reply.SendToTsfClientViaNamedpipe(
+                client_id, activation_epoch, Global::DataFromServerMsgType::CompositionRestored, request_id,
+                ui.selected_text);
+        }
+        AiTranslateDraft().ClearAll();
+    }
+    if (ai_draft_enabled && msg_type == Global::DataFromServerMsgType::Preedit)
+    {
+        const std::wstring draft = AiTranslateDraft().Text();
+        if (!draft.empty())
+            ui.selected_text = draft + ui.selected_text;
+    }
+    else if (ai_draft_enabled && (msg_type == Global::DataFromServerMsgType::NeedToCreateWord ||
+                                  msg_type == Global::DataFromServerMsgType::CompositionRestored))
+    {
+        const std::wstring draft = AiTranslateDraft().Text();
+        FanyImeCreatingWord::Payload payload;
+        if (!draft.empty() && FanyImeCreatingWord::Parse(ui.selected_text, payload))
+        {
+            payload.word = draft + payload.word;
+            if (!payload.display_preedit.empty())
+                payload.display_preedit = draft + payload.display_preedit;
+            ui.selected_text = FanyImeCreatingWord::Format(payload);
+        }
     }
     const bool commits_text = msg_type == Global::DataFromServerMsgType::Normal ||
                               msg_type == Global::DataFromServerMsgType::CommitExactText ||

@@ -1,4 +1,5 @@
 #include "ai_translate/cloud_contract.h"
+#include "ai_translate/draft_session.h"
 #include "ai_translate/language_catalog.h"
 #include "ai_translate/provider.h"
 #include "ai_translate/term_catalog.h"
@@ -369,6 +370,29 @@ void TestResponseParsing()
     CHECK(!ExtractAssistantContent(R"({"choices":[]})", content, error));
     CHECK(!ExtractAssistantContent("{", content, error));
 }
+
+void TestDraftSession()
+{
+    AiTranslate::DraftSession draft;
+    draft.Activate(11, 21);
+    CHECK(draft.Append(11, 21, L"\u4f60\u597d"));
+    CHECK(draft.Append(11, 21, L"\u4e16\u754c"));
+    CHECK(draft.Text() == L"\u4f60\u597d\u4e16\u754c");
+
+    // A different focus activation starts a fresh draft.
+    draft.Activate(11, 22);
+    CHECK(draft.Text().empty());
+    draft.Append(11, 22, L"mid");
+    draft.ClearFor(11, 21);
+    CHECK(draft.Text() == L"mid");
+    draft.ClearFor(11, 22);
+    CHECK(draft.Text().empty());
+
+    CHECK(!draft.Append(11, 22, L"bad\nline"));
+    CHECK(!draft.Append(11, 22, std::wstring(AiTranslate::DraftSession::kMaxDraftUnits + 1, L'x')));
+    draft.ClearAll();
+    CHECK(draft.Text().empty());
+}
 } // namespace
 
 int main(int argc, char **argv)
@@ -404,6 +428,7 @@ int main(int argc, char **argv)
     TestFailureAndRetry();
     TestTermCatalogAndCloudContract();
     TestResponseParsing();
+    TestDraftSession();
     if (g_failures != 0)
     {
         std::cerr << g_failures << " check(s) failed\n";

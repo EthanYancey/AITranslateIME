@@ -784,7 +784,7 @@ bool NegotiateMainPipeClient(const FanyImeNamedpipeData &hello, uint64_t registr
                    FanyImeProtocol::VerbatimCandidate | FanyImeProtocol::JapaneseBracketCandidates |
                    FanyImeProtocol::LanguageSwitchTarget | FanyImeProtocol::HostSettingsSnapshot |
                    FanyImeProtocol::ServerLanguageSwitchHotkey | FanyImeProtocol::JapaneseScriptComposition |
-                   FanyImeProtocol::AiTranslation);
+                   FanyImeProtocol::AiTranslation | FanyImeProtocol::AiTranslationDraft);
     std::lock_guard lock(g_pipe_clients_mutex);
     auto it = g_pipe_clients.find(hello.client_id);
     if (it == g_pipe_clients.end() || registration_id == 0 || it->second.main_registration_id != registration_id)
@@ -975,7 +975,16 @@ bool ClientNegotiatedAiTranslation(uint64_t client_id)
     std::lock_guard lock(g_pipe_clients_mutex);
     const auto it = g_pipe_clients.find(client_id);
     return it != g_pipe_clients.end() && !it->second.protocol.legacy &&
-           (it->second.protocol.capabilities & FanyImeProtocol::AiTranslation) != 0;
+           (it->second.protocol.capabilities &
+            (FanyImeProtocol::AiTranslation | FanyImeProtocol::AiTranslationDraft)) != 0;
+}
+
+bool ClientNegotiatedAiTranslationDraft(uint64_t client_id)
+{
+    std::lock_guard lock(g_pipe_clients_mutex);
+    const auto it = g_pipe_clients.find(client_id);
+    return it != g_pipe_clients.end() && !it->second.protocol.legacy &&
+           (it->second.protocol.capabilities & FanyImeProtocol::AiTranslationDraft) != 0;
 }
 
 void RecordPipeClientFocusField(uint64_t client_id, uint64_t main_registration_id, uint64_t focus_token,

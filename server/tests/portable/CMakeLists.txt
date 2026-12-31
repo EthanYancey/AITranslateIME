@@ -58,6 +58,7 @@ add_executable(aitranslate_portable_tests
     "${SERVER_ROOT}/src/ai_translate/term_catalog.cpp"
     "${SERVER_ROOT}/src/ai_translate/translation_flow.cpp"
     "${SERVER_ROOT}/src/ai_translate/cloud_contract.cpp"
+    "${SERVER_ROOT}/src/ai_translate/draft_session.cpp"
 )
 target_include_directories(aitranslate_portable_tests PRIVATE
     "${SERVER_ROOT}" "${SERVER_ROOT}/src" "${SERVER_ROOT}/..")

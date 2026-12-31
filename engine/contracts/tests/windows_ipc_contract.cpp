@@ -47,6 +47,7 @@ int main()
     CHECK(FanyImePipeEventType::VoiceInsertReceipt == 19);
     CHECK(FanyImePipeEventType::FullwidthPreferenceChanged == 20);
     CHECK(FanyImePipeEventType::AiTranslateRequest == 21);
+    CHECK(FanyImePipeEventType::AiTranslateDraftCommitted == 22);
     CHECK(FanyImeProtocol::InputStateShortcuts == (1u << 7));
     CHECK(FanyImeProtocol::TemporaryJapaneseLongVowel == (1u << 8));
     const auto receiptCaps = FanyImeProtocol::Capabilities | FanyImeProtocol::VoiceInsertReceipt;
@@ -91,6 +92,7 @@ int main()
     CHECK(FanyImeWorkerReplyType::AiTranslationResult == 57);
     CHECK(FanyImeWorkerReplyType::MaxKnown == FanyImeWorkerReplyType::AiTranslationResult);
     CHECK(FanyImeProtocol::AiTranslation == (1u << 27));
+    CHECK(FanyImeProtocol::AiTranslationDraft == (1u << 28));
     {
         using namespace FanyImeAiTranslate;
         const WireString french =
@@ -134,6 +136,13 @@ int main()
                    .capabilities &
                FanyImeProtocol::AiTranslation) != 0);
         CHECK((FanyImeProtocol::Negotiate(offer).capabilities & FanyImeProtocol::AiTranslation) == 0);
+        const auto draftOffer =
+            FanyImeProtocol::Hello(7, 130, FanyImeProtocol::Capabilities | FanyImeProtocol::AiTranslationDraft);
+        CHECK(
+            (FanyImeProtocol::Negotiate(draftOffer, FanyImeProtocol::Capabilities | FanyImeProtocol::AiTranslationDraft)
+                 .capabilities &
+             FanyImeProtocol::AiTranslationDraft) != 0);
+        CHECK((FanyImeProtocol::Negotiate(draftOffer).capabilities & FanyImeProtocol::AiTranslationDraft) == 0);
     }
     // ServerCompositionCancel is optional: an unversioned hello or a client without the bit never gets it.
     CHECK(FanyImeProtocol::ServerCompositionCancel == (1u << 9));

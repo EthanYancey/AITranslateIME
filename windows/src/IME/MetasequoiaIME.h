@@ -301,6 +301,8 @@ class CMetasequoiaIME : public ITfTextInputProcessorEx,
     void _CancelAiTranslateSelection(bool clearDocumentSelection);
     void _StartAiTranslateRequest(uint64_t generation);
     void _RequestAiTranslateApply(const std::string &translationUtf8);
+    bool _BeginAiDraftTranslationFlow();
+    bool _IsAiDraftCompositionCurrent(const std::wstring *source = nullptr) const;
 
     // key event handlers for composition object.
     HRESULT _HandleCompositionInput(TfEditCookie ec, _In_ ITfContext *pContext, WCHAR wch, uint64_t requestId);
@@ -1021,6 +1023,7 @@ class CMetasequoiaIME : public ITfTextInputProcessorEx,
     std::map<uint64_t, AiResultAssembly> _aiResultAssembly;
     CAiTranslatePicker _aiPicker;
     AiTranslate::TranslationFlow _aiFlow;
+    bool _aiDraftMode = false;
     AiTranslate::SessionContext _aiSelectionContext{};
     ITfContext *_aiSelectedContext = nullptr;
     ITfRange *_aiOriginalRange = nullptr;

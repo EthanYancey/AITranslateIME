@@ -13,6 +13,7 @@ cxx="${CXX:-c++}"
   "$repo_root/server/src/ai_translate/term_catalog.cpp" \
   "$repo_root/server/src/ai_translate/translation_flow.cpp" \
   "$repo_root/server/src/ai_translate/cloud_contract.cpp" \
+  "$repo_root/server/src/ai_translate/draft_session.cpp" \
   "$repo_root/server/tests/aitranslate/test_ai_translate_portable.cpp" \
   -o "$build_dir/aitranslate_tests"
 

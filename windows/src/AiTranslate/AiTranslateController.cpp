@@ -172,7 +172,7 @@ bool FlowConsumes(AiTranslate::FlowState state, AiTranslate::FlowKey key, bool h
     }
 }
 
-bool IsContextCurrent(CMetasequoiaIME *service, const AiTranslate::SessionContext &expected, ITfContext *context)
+bool IsContextCurrent(const CMetasequoiaIME *service, const AiTranslate::SessionContext &expected, ITfContext *context)
 {
     return service && context && expected.client_id == GetPipeClientId() &&
            service->_IsFocusSessionCurrent(expected.focus_token, context) &&
@@ -336,6 +336,97 @@ class CAiClearSelectionEditSession final : public CEditSessionBase
     ITfRange *_original;
 };
 
+class CAiDraftCommitEditSession final : public CEditSessionBase
+{
+  public:
+    CAiDraftCommitEditSession(CMetasequoiaIME *service, ITfContext *context,
+                              const AiTranslate::SessionContext &expected, std::wstring source,
+                              std::wstring translation)
+        : CEditSessionBase(service, context), _expected(expected), _source(std::move(source)),
+          _translation(std::move(translation))
+    {
+    }
+
+    STDMETHODIMP DoEditSession(TfEditCookie ec) override
+    {
+        const auto scope = _pTextService->_EnterEditSession();
+        if (!_pTextService->_IsAiDraftCompositionCurrent(&_source) || _translation.empty())
+            return S_FALSE;
+        CStringRange text;
+        text.Set(_translation.c_str(), _translation.size());
+        HRESULT hr = _pTextService->_AddCharAndFinalize(ec, _pContext, &text);
+        if (FAILED(hr))
+            return hr;
+        return _pTextService->_HandleCompleteCommitFirst(ec, _pContext);
+    }
+
+  private:
+    AiTranslate::SessionContext _expected;
+    std::wstring _source;
+    std::wstring _translation;
+};
+
+class CAiDraftCancelEditSession final : public CEditSessionBase
+{
+  public:
+    CAiDraftCancelEditSession(CMetasequoiaIME *service, ITfContext *context,
+                              const AiTranslate::SessionContext &expected, std::wstring source)
+        : CEditSessionBase(service, context), _expected(expected), _source(std::move(source))
+    {
+    }
+
+    STDMETHODIMP DoEditSession(TfEditCookie ec) override
+    {
+        const auto scope = _pTextService->_EnterEditSession();
+        if (!_pTextService->_IsAiDraftCompositionCurrent(&_source))
+            return S_FALSE;
+        return _pTextService->_HandleCancel(ec, _pContext);
+    }
+
+  private:
+    AiTranslate::SessionContext _expected;
+    std::wstring _source;
+};
+
+bool CMetasequoiaIME::_IsAiDraftCompositionCurrent(const std::wstring *source) const
+{
+    if (!SupportsAiTranslationDraft() || !_pCompositionProcessorEngine || !_pContext ||
+        _pCompositionProcessorEngine->GetVirtualKeyLength() != 0 || GlobalIme::word_for_creating_word.empty())
+        return false;
+    if (source && GlobalIme::word_for_creating_word != *source)
+        return false;
+    if (_aiSelectionContext.client_id != 0 &&
+        (!IsContextCurrent(this, _aiSelectionContext, _pContext) || !_aiDraftMode))
+        return false;
+    return true;
+}
+
+bool CMetasequoiaIME::_BeginAiDraftTranslationFlow()
+{
+    if (_aiFlow.IsActive() || !_IsAiDraftCompositionCurrent())
+        return false;
+    const HostSettings::AiTranslationSettings configured = HostSettings::AiTranslation();
+    if (!configured.enabled)
+        return false;
+    const std::wstring draft = GlobalIme::word_for_creating_word;
+    std::string sourceUtf8;
+    if (!WideToUtf8(draft, sourceUtf8))
+        return false;
+    _aiFlow.SetEnabled(true);
+    _aiFlow.SetLanguages(configured.languages);
+    AiTranslate::SessionContext context;
+    context.client_id = GetPipeClientId();
+    context.activation_epoch = _CaptureFocusSessionToken();
+    context.focus_token = context.activation_epoch;
+    context.composition_epoch = _CaptureCompositionEpoch();
+    if (_aiFlow.OnCommit(context, sourceUtf8, false).action != AiTranslate::FlowAction::CaptureSelection)
+        return false;
+    _aiDraftMode = true;
+    _aiSelectionContext = context;
+    _aiSourceWide = draft;
+    return true;
+}
+
 void CMetasequoiaIME::_RememberAiCommitSource(_In_ const CStringRange *text)
 {
     _aiPendingCommitText.clear();
@@ -425,6 +516,7 @@ void CMetasequoiaIME::_ReleaseAiTranslateContext()
     }
     _aiSelectionContext = {};
     _aiSourceWide.clear();
+    _aiDraftMode = false;
 }
 
 void CMetasequoiaIME::_CancelAiTranslateSelection(bool clearDocumentSelection)
@@ -437,6 +529,7 @@ void CMetasequoiaIME::_CancelAiTranslateSelection(bool clearDocumentSelection)
     const std::wstring source = _aiSourceWide;
     _aiSelectionContext = {};
     _aiSourceWide.clear();
+    _aiDraftMode = false;
     _aiPicker.Hide();
     if (!context)
     {
@@ -465,7 +558,14 @@ void CMetasequoiaIME::_CancelAiTranslateSelection(bool clearDocumentSelection)
 bool CMetasequoiaIME::_AiTranslateOnTestKeyDown(WPARAM wParam, LPARAM lParam)
 {
     if (!_aiFlow.IsActive())
-        return false;
+    {
+        const AiTranslate::FlowKey idleKey = FlowKeyFor(wParam);
+        if ((idleKey != AiTranslate::FlowKey::Enter && idleKey != AiTranslate::FlowKey::Escape) || HasFlowModifiers() ||
+            !_IsAiDraftCompositionCurrent())
+            return false;
+        const HostSettings::AiTranslationSettings configured = HostSettings::AiTranslation();
+        return configured.enabled && SupportsAiTranslationDraft();
+    }
     const AiTranslate::FlowKey key = FlowKeyFor(wParam);
     const bool modifiers = HasFlowModifiers();
     if (FlowConsumes(_aiFlow.State(), key, modifiers))
@@ -504,6 +604,42 @@ void CMetasequoiaIME::_StartAiTranslateRequest(uint64_t generation)
 void CMetasequoiaIME::_RequestAiTranslateApply(const std::string &translationUtf8)
 {
     std::wstring translation;
+    if (_aiDraftMode)
+    {
+        std::string sourceUtf8;
+        if (Utf8ToWide(translationUtf8, translation) && !translation.empty() && !_aiSourceWide.empty() &&
+            WideToUtf8(_aiSourceWide, sourceUtf8))
+        {
+            auto *session = new (std::nothrow)
+                CAiDraftCommitEditSession(this, _pContext, _aiSelectionContext, _aiSourceWide, std::move(translation));
+            if (session)
+            {
+                HRESULT result = E_FAIL;
+                const HRESULT requested = session && SUCCEEDED(_pContext->RequestEditSession(
+                                                         _tfClientId, session, TF_ES_SYNC | TF_ES_READWRITE, &result))
+                                              ? result
+                                              : E_FAIL;
+                session->Release();
+                if (requested == S_OK)
+                {
+                    (void)SendAiTranslateDraftCommitted();
+                    _aiPicker.Hide();
+                    _ReleaseAiTranslateContext();
+                    return;
+                }
+            }
+        }
+        if (_IsAiDraftCompositionCurrent(&_aiSourceWide) && !_aiSourceWide.empty() &&
+            WideToUtf8(_aiSourceWide, sourceUtf8))
+        {
+            if (_aiFlow.OnCommit(_aiSelectionContext, sourceUtf8, false).action ==
+                AiTranslate::FlowAction::CaptureSelection)
+                return;
+        }
+        _aiPicker.Hide();
+        _ReleaseAiTranslateContext();
+        return;
+    }
     ITfContext *context = _aiSelectedContext;
     const auto expected = _aiSelectionContext;
     const std::wstring source = _aiSourceWide;
@@ -553,7 +689,38 @@ void CMetasequoiaIME::_RequestAiTranslateApply(const std::string &translationUtf
 bool CMetasequoiaIME::_AiTranslateOnKeyDown(WPARAM wParam, LPARAM lParam)
 {
     if (!_aiFlow.IsActive())
-        return false;
+    {
+        const AiTranslate::FlowKey idleKey = FlowKeyFor(wParam);
+        if ((idleKey != AiTranslate::FlowKey::Enter && idleKey != AiTranslate::FlowKey::Escape) || HasFlowModifiers() ||
+            !_IsAiDraftCompositionCurrent() || !HostSettings::AiTranslation().enabled || !SupportsAiTranslationDraft())
+            return false;
+        if ((lParam & (1LL << 30)) != 0)
+            return true;
+        if (idleKey == AiTranslate::FlowKey::Escape)
+        {
+            const std::wstring draft = GlobalIme::word_for_creating_word;
+            AiTranslate::SessionContext context;
+            context.client_id = GetPipeClientId();
+            context.activation_epoch = _CaptureFocusSessionToken();
+            context.focus_token = context.activation_epoch;
+            context.composition_epoch = _CaptureCompositionEpoch();
+            auto *session = new (std::nothrow) CAiDraftCancelEditSession(this, _pContext, context, draft);
+            bool cancelled = false;
+            if (session)
+            {
+                HRESULT result = E_FAIL;
+                const HRESULT requested =
+                    _pContext->RequestEditSession(_tfClientId, session, TF_ES_SYNC | TF_ES_READWRITE, &result);
+                cancelled = SUCCEEDED(requested) && result == S_OK;
+                session->Release();
+            }
+            if (cancelled)
+                (void)SendAiTranslateDraftCommitted();
+            return true;
+        }
+        if (!_BeginAiDraftTranslationFlow())
+            return true;
+    }
     const AiTranslate::FlowKey key = FlowKeyFor(wParam);
     if ((lParam & (1LL << 30)) != 0 && key == AiTranslate::FlowKey::Enter &&
         _aiFlow.State() != AiTranslate::FlowState::SourceSelected)
@@ -608,6 +775,49 @@ void CMetasequoiaIME::_HandleAiTranslationPayload(uint64_t requestId, const std:
         _aiPickerError = true;
         if (_aiPicker.Visible())
             _aiPicker.Update(_aiFlow.HighlightedIndex().value_or(0), _aiPickerStatus, true);
+        return;
+    }
+
+    if (_aiDraftMode)
+    {
+        if (!_IsAiDraftCompositionCurrent(&_aiSourceWide))
+        {
+            _InvalidateAiTranslate();
+            return;
+        }
+        std::string liveUtf8;
+        if (!WideToUtf8(GlobalIme::word_for_creating_word, liveUtf8))
+        {
+            _InvalidateAiTranslate();
+            return;
+        }
+        std::map<std::string, std::string> translations;
+        for (const auto &entry : decoded.translations)
+        {
+            std::string value;
+            if (!WideToUtf8(entry.second, value))
+            {
+                _InvalidateAiTranslate();
+                return;
+            }
+            translations.emplace(entry.first, std::move(value));
+        }
+        const AiTranslate::FlowDecision decision =
+            _aiFlow.OnTranslationsReady(requestId, _aiSelectionContext, liveUtf8, false, translations);
+        if (decision.action == AiTranslate::FlowAction::TranslationsReady)
+        {
+            _aiPickerStatus = L"译文已就绪，Enter 替换原文";
+            _aiPickerError = false;
+            _aiPicker.Update(decision.highlighted.value_or(0), _aiPickerStatus, false);
+        }
+        else if (decision.action == AiTranslate::FlowAction::ApplyTranslation)
+        {
+            _RequestAiTranslateApply(decision.text);
+        }
+        else if (decision.action == AiTranslate::FlowAction::StaleDiscarded)
+        {
+            _InvalidateAiTranslate();
+        }
         return;
     }
 
@@ -671,6 +881,12 @@ void CMetasequoiaIME::_ReconcileAiTranslateSelection(_In_ ITfContext *pContext, 
 {
     if (!_aiFlow.IsActive())
         return;
+    if (_aiDraftMode)
+    {
+        if (!_IsAiDraftCompositionCurrent(&_aiSourceWide))
+            _InvalidateAiTranslate();
+        return;
+    }
     if (!IsContextCurrent(this, _aiSelectionContext, _aiSelectedContext) || pContext != _aiSelectedContext ||
         SelectionHasSensitiveInputScope(pContext, ecReadOnly))
     {

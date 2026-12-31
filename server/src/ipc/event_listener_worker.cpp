@@ -864,7 +864,9 @@ void WorkerThread()
                 ProcessSelectionKey(0, task.client_id, task.activation_epoch, index_in_page,
                                     /*count_first_word=*/true,
                                     /*resolve_live_page=*/task.type == TaskType::UiCommitCandidateAt);
-            if (reply.type == Global::DataFromServerMsgType::Normal &&
+            const bool stage_ai_draft =
+                GetConfiguredAiTranslate().enabled && ClientNegotiatedAiTranslationDraft(task.client_id);
+            if (!stage_ai_draft && reply.type == Global::DataFromServerMsgType::Normal &&
                 !FanyImeLongCommitText::NeedsLongCommit(typing::Session().candidate_list().ui.selected_text))
             {
                 // The worker packet is the complete edit-session-owned commit

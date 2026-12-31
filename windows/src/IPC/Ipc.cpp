@@ -796,7 +796,7 @@ bool WritePipeHello(HANDLE hPipeHandle, UINT pipeRole)
                 FanyImeProtocol::VerbatimCandidate | FanyImeProtocol::JapaneseBracketCandidates |
                 FanyImeProtocol::LanguageSwitchTarget | FanyImeProtocol::HostSettingsSnapshot |
                 FanyImeProtocol::ServerLanguageSwitchHotkey | FanyImeProtocol::JapaneseScriptComposition |
-                FanyImeProtocol::AiTranslation);
+                FanyImeProtocol::AiTranslationDraft);
         BOOL ret = WriteFile(hPipeHandle, &hello, sizeof(hello), &bytesWritten, NULL);
         // Never authorize keys from merely writing a hello. An old Server
         // without negotiation times out into the existing raw-input fallback.
@@ -1315,11 +1315,18 @@ bool SupportsAiTranslation()
            (negotiatedServerCapabilities & FanyImeProtocol::AiTranslation) != 0;
 }
 
+bool SupportsAiTranslationDraft()
+{
+    return hPipe && hPipe != INVALID_HANDLE_VALUE &&
+           (negotiatedServerCapabilities & FanyImeProtocol::AiTranslationDraft) != 0;
+}
+
 bool SendAiTranslateRequest(std::uint64_t requestId, const std::wstring &source)
 {
     using namespace FanyImeAiTranslate;
-    if (!SupportsAiTranslation() || requestId == 0 || requestId == FANY_IME_NO_REQUEST_ID || source.empty() ||
-        source.size() > kMaxRequestChunks * 127 || source.find(L'\0') != std::wstring::npos)
+    if ((!SupportsAiTranslation() && !SupportsAiTranslationDraft()) || requestId == 0 ||
+        requestId == FANY_IME_NO_REQUEST_ID || source.empty() || source.size() > kMaxRequestChunks * 127 ||
+        source.find(L'\0') != std::wstring::npos)
         return false;
     const std::size_t total = (source.size() + 126) / 127;
     if (total == 0 || total > kMaxRequestChunks)
@@ -1341,6 +1348,21 @@ bool SendAiTranslateRequest(std::uint64_t requestId, const std::wstring &source)
             namedpipeData = {};
             return false;
         }
+    }
+    namedpipeData = {};
+    return true;
+}
+
+bool SendAiTranslateDraftCommitted()
+{
+    if (!SupportsAiTranslationDraft())
+        return false;
+    namedpipeData = {};
+    namedpipeData.event_type = FanyImePipeEventType::AiTranslateDraftCommitted;
+    if (!SendToNamedpipe(nullptr))
+    {
+        namedpipeData = {};
+        return false;
     }
     namedpipeData = {};
     return true;

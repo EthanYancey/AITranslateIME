@@ -41,6 +41,7 @@ TEST_CASE(ipc_pipe_ready_is_a_distinct_server_reply)
     REQUIRE_EQ(Global::DataFromServerMsgType::NormalVerbatim, 17u);
     REQUIRE_EQ(Global::DataFromServerMsgType::MaxKnown, Global::DataFromServerMsgType::NormalVerbatim);
     REQUIRE_EQ(FanyImePipeEventType::AiTranslateRequest, 21u);
+    REQUIRE_EQ(FanyImePipeEventType::AiTranslateDraftCommitted, 22u);
     REQUIRE_EQ(Global::DataFromServerMsgTypeToTsfWorkerThread::FocusSessionReady, 8u);
     REQUIRE_EQ(Global::DataFromServerMsgTypeToTsfWorkerThread::PipeReady, 9u);
     REQUIRE_EQ(Global::DataFromServerMsgTypeToTsfWorkerThread::InsertText, 10u);

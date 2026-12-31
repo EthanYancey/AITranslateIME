@@ -174,6 +174,10 @@ constexpr std::uint32_t FullwidthPreferenceChanged = 20;
 // index, modifiers_down is the slice count and pinyin_string carries the text.
 // The Server answers asynchronously on the Worker pipe with AiTranslationResult.
 constexpr std::uint32_t AiTranslateRequest = 21;
+// Main, negotiated AiTranslationDraft: the TSF committed the staged draft as a
+// translation. request_id is the flow generation; the Server clears only the
+// matching client/activation draft.
+constexpr std::uint32_t AiTranslateDraftCommitted = 22;
 constexpr bool IsRouteDeactivation(std::uint32_t event_type)
 {
     return event_type == ClientDeactivated || event_type == ClientSuspended;

@@ -84,6 +84,9 @@ constexpr std::uint32_t JapaneseScriptComposition = 1u << 26;
 // framed Worker AiTranslationResult messages. Never send either frame to a
 // peer that did not acknowledge this bit.
 constexpr std::uint32_t AiTranslation = 1u << 27;
+// Optional: Server stages selected Chinese text as an uncommitted composition
+// draft and the client opens its target-language picker on the next bare Enter.
+constexpr std::uint32_t AiTranslationDraft = 1u << 28;
 constexpr bool IsJapaneseModeShortcut(std::uint32_t key, std::uint32_t modifiers)
 {
     return key == 'R' && (modifiers & 7u) == 3u;

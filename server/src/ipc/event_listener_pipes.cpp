@@ -11,6 +11,7 @@
 #include <thread>
 #include <utility>
 #include "ai_translate/realtime_service.h"
+#include "ai_translate/draft_session.h"
 #include "ipc.h"
 #include "ipc/claimed_pipe_listeners.h"
 #include "ipc/focus_session_policy.h"
@@ -227,6 +228,7 @@ bool IsKnownMainPipeEvent(UINT event_type)
     case FanyImePipeEventType::FocusFieldState:
     case FanyImePipeEventType::VoiceInsertReceipt:
     case FanyImePipeEventType::AiTranslateRequest:
+    case FanyImePipeEventType::AiTranslateDraftCommitted:
         return true;
     default:
         return false;
@@ -677,6 +679,13 @@ void MainPipeClientThread(HANDLE clientPipe, uint64_t handlerId)
                 AiTranslate::RealtimeService::Submit(clientId, activation.epoch, pipeData.request_id,
                                                      std::move(source));
             }
+            continue;
+        }
+        if (pipeData.event_type == FanyImePipeEventType::AiTranslateDraftCommitted)
+        {
+            if (!ClientNegotiatedAiTranslationDraft(clientId))
+                break;
+            AiTranslate::AiTranslateDraft().ClearFor(clientId, activation.epoch);
             continue;
         }
 
