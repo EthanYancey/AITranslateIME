@@ -941,20 +941,20 @@ bool SendCurrentDataToClient(uint64_t client_id, uint64_t activation_epoch, uint
     auto &ui = typing::Session().candidate_list().ui;
     const bool ai_draft_enabled = GetConfiguredAiTranslate().enabled && ClientNegotiatedAiTranslationDraft(client_id);
     if (!ai_draft_enabled)
-        AiTranslateDraft().ClearAll();
+        AiTranslate::AiTranslateDraft().ClearAll();
     else if (!typing::Session().input_history().SensitiveField())
-        AiTranslateDraft().Activate(client_id, activation_epoch);
+        AiTranslate::AiTranslateDraft().Activate(client_id, activation_epoch);
     else
-        AiTranslateDraft().ClearFor(client_id, activation_epoch);
+        AiTranslate::AiTranslateDraft().ClearFor(client_id, activation_epoch);
     const bool draft_commits = msg_type == Global::DataFromServerMsgType::Normal ||
                                msg_type == Global::DataFromServerMsgType::CommitExactText ||
                                msg_type == Global::DataFromServerMsgType::NormalVerbatim;
     if (ai_draft_enabled && !typing::Session().input_history().SensitiveField() && draft_commits &&
         !ui.selected_text.empty())
     {
-        if (AiTranslateDraft().Append(client_id, activation_epoch, ui.selected_text))
+        if (AiTranslate::AiTranslateDraft().Append(client_id, activation_epoch, ui.selected_text))
         {
-            const std::wstring draft = AiTranslateDraft().Text();
+            const std::wstring draft = AiTranslate::AiTranslateDraft().Text();
             // Selection is staged. Clear the normal input session so the next
             // candidate starts a new query while TSF keeps the whole draft as
             // an uncommitted composition.
@@ -965,18 +965,18 @@ bool SendCurrentDataToClient(uint64_t client_id, uint64_t activation_epoch, uint
                 client_id, activation_epoch, Global::DataFromServerMsgType::CompositionRestored, request_id,
                 ui.selected_text);
         }
-        AiTranslateDraft().ClearAll();
+        AiTranslate::AiTranslateDraft().ClearAll();
     }
     if (ai_draft_enabled && msg_type == Global::DataFromServerMsgType::Preedit)
     {
-        const std::wstring draft = AiTranslateDraft().Text();
+        const std::wstring draft = AiTranslate::AiTranslateDraft().Text();
         if (!draft.empty())
             ui.selected_text = draft + ui.selected_text;
     }
     else if (ai_draft_enabled && (msg_type == Global::DataFromServerMsgType::NeedToCreateWord ||
                                   msg_type == Global::DataFromServerMsgType::CompositionRestored))
     {
-        const std::wstring draft = AiTranslateDraft().Text();
+        const std::wstring draft = AiTranslate::AiTranslateDraft().Text();
         FanyImeCreatingWord::Payload payload;
         if (!draft.empty() && FanyImeCreatingWord::Parse(ui.selected_text, payload))
         {

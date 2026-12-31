@@ -1,66 +1,51 @@
 # 实时翻译：Windows 接入设计
 
-本文记录已接入的 M2 实时翻译链路。上游组合、候选与上屏仍由原路径计算；`engine/`、
-`server/src/typing/` 和候选排序不依赖翻译模块。
+v0.9.0 起采用 **输入法草稿 → 语种下拉 → 仅在确认后向宿主提交译文** 的链路。旧 v0.8
+先在宿主文档提交中文、再尝试圈选替换的方案已停用；新 TSF 不再声明旧 `AiTranslation` 能力位。
 
-## 1. 原文提交与选区
+## 1. 为什么改
 
-1. TSF 仅在 `[ai_translate] enabled = true`、Server 已协商 `FanyImeProtocol::AiTranslation`、
-   当前确有 composition、字段不是密码/PIN 且原有候选与延迟键队列没有冲突时记录即将上屏的文本。
-2. `_TerminateComposition` 在组合结束后读取已提交范围，核对文档回读与上屏文本（允许上游中英文
-   加空格策略添加一个边界空格）。`Context::SetSelection` 把该范围设为真实文档选区，并保留一个
-   独立的 `ITfRange` 锚点核对日后位置；只比较文字不足以排除“同字段别处恰好选中了相同文字”。
-3. `TranslationFlow::OnCommit` 的上下文来自同一次 TSF 提交：`client_id`、焦点 token、组合代次与
-   原位范围。翻译不会在按键预编辑阶段触发。
+宿主文档是游戏或聊天框的权威输入。先提交中文再维护一个跨按键存活的选区，会受到宿主选区、组合、
+焦点和预编辑实现差异影响。选候选阶段必须保持水杉原有候选链原样，不能把“选择中文候选”当成
+“翻译完成”。
 
-## 2. 按键边界
+## 2. 选候选：Server 草稿，不写宿主
 
-- `OnTestKeyDown` / `OnKeyDown` 在进入原 IME 分类器前检查翻译态。只有本实例持有选区时才消费裸
-  `Enter / Up / Down / Esc`。组合、候选、延迟键屏障和带修饰键的按键继续走上游路径。
-- `SourceSelected`：裸回车打开语言列表并发起一次批量请求；Esc 折叠选区并结束。
-- `PickerOpen`：上下循环移动高亮，不重复请求；Enter 在译文已到时立即替换，未到时进入 `Applying`。
-- `Applying`：重复 Enter 与方向键被消费，不重复提交；Esc 取消。
-- 其他键或和弦先同步折叠选区，再把原键交给宿主。这样继续打字是追加，不会覆盖已提交前缀。
-- 确认替换是同步 `ITfEditSession` 写操作；替换成功并折叠选区后，状态与代次已经回到 `Idle`，
-  紧接着的下一次回车才会交给宿主。写失败时只有原范围、原文和焦点仍完全匹配才恢复
-  `SourceSelected`，避免误把回车发给游戏。
+1. 新 TSF 协商 `AiTranslationDraft`。Server 仅在 `[ai_translate] enabled=true`、非敏感字段且该
+   客户端已协商时启用草稿路径。
+2. 原水杉输入、候选查询、排序、翻页与学习保持不变。候选上屏时，Server 在
+   `SendCurrentDataToClient` 拦截 `Normal / CommitExactText / NormalVerbatim`，把选中的中文段
+   追加到 `AiTranslate::DraftSession`，清除本轮普通输入会话，但不清空草稿。
+3. Server 用现有 `CompositionRestored` 回复把草稿作为未提交组合交还 TSF。宿主只看到输入法
+   预编辑，不会收到每段中文的正式提交。下一轮拼音继续在此前草稿之后组词。
+4. TSF 在协商草稿能力时把候选态回车交给读取 Server 回复的 finalize 路径，而不是本地直接提交
+   原始拼音。没有新 Server 的旧环境保留水杉原行为。
 
-## 3. 语言下拉
+## 3. 语种下拉与确认
 
-语言列表是 TSF UI 线程拥有的无激活 Win32 顶层小窗（`CAiTranslatePicker`），靠近插入符显示，
-只包含语言项。它不抢焦点，不向宿主注入按键，也不进入输入引擎。加载、就绪和失败通过底部状态
-文字显示。
-
-该实现让普通 Win32、Chromium、WinUI 和窗口化游戏使用同一条 TSF 内路径。它不依赖 Server 候选窗，
-因此 UILess 游戏不会获得宿主自绘的语言候选列表；全屏独占、反作弊以及 Dota 2 聊天框是否显示该
-顶层窗必须在目标机人工验收。
+- 当草稿已存在且当前拼音缓冲为空时，下一颗裸回车由 TSF 消费并打开语言列表，同时异步请求
+   `[ai_translate] languages` 的全部译文。首项仍是出厂 English。
+- `PickerOpen` 中上下键循环高亮，不重复请求；Enter 在译文已到达时立即确认，未到达则进入
+  `Applying` 并等待。Applying 中重复 Enter 或方向键只消费，不重复写文档。Esc 关闭下拉并保留草稿。
+- 确认目标语言后，TSF 在同步 `ITfEditSession` 中再次核对客户端、焦点 token、组合代次、空 raw
+  缓冲以及草稿全文。校验通过才把组合预编辑替换成目标译文并完成提交。宿主此时才收到最终文本。
+- 提交成功后 TSF 发 `AiTranslateDraftCommitted`，Server 只清除同客户端、同 activation 的草稿。
+  因此下一颗回车状态为 `Idle`，原样交给聊天框，也就是游戏的发送键。
+- 下拉打开时继续输入普通字符会取消本次请求并继续编辑同一草稿；迟到回复代次不匹配而丢弃。
+  Esc 在无下拉时取消并清空草稿。失焦、文档结束或原文改变后旧代次同样失效。
 
 ## 4. 请求与响应
 
-- TSF 将原文 UTF-16 快照按每包 127 个码元写入 Main `AiTranslateRequest`。`request_id` 是
-  `TranslationFlow` 代次，`keycode` 是分片索引，`modifiers_down` 是总分片数。上限 8192 UTF-8
-  字节对应最多 65 包。旧 Server 不协商能力位，TSF 不发新事件。
-- Server 的 Main 读取线程只重组原文并投递后台任务；`AiTranslate::RealtimeService` 单独执行
-  DPAPI 解密后的配置读取、Dota 2 术语匹配、请求构造与网络 I/O，绝不阻塞按键线程。
-- 网络成功后将全部已启用语言编码为带显式 UTF-16 长度的载荷；`engine/contracts/ai_translate_pipe.h`
-  将其分成最多 64 个 Worker `AiTranslationResult` 帧。旧 DLL 不协商能力位，Server 不发新帧。
-- 后台任务捕获提交时的 `client_id` 与 activation epoch；焦点换人后 Server 路由拒绝旧结果。
-  TSF 仍再核对请求代次、活动上下文、组合代次、原文、原位范围与敏感字段，全部通过才写文档。
+- TSF 将草稿 UTF-16 按每包 127 个码元写入 Main `AiTranslateRequest`；Server 后台
+  `AiTranslate::RealtimeService` 执行 DPAPI 配置读取、Dota 2 术语匹配和 OpenAI 兼容请求。
+- 结果经 Worker `AiTranslationResult` 分帧返回，布局在 `engine/contracts/ai_translate_pipe.h`。
+- `AiTranslationDraft` 为新增可选能力位。v0.8 旧 DLL 不声明它，Server 仍保留旧能力，不会向
+  不识别的新帧发送数据；新 DLL 遇旧 Server 时使用原输入路径。
 
-## 5. 数据与失败
+## 5. 边界与验收
 
-- `industry/game/dota2.tsv` 由安装包放到 `<data_dir>/industry/game/`。Server 每次请求读取并只把
-  原文命中的术语加入提示词；基础翻译不会因术语文件缺失而不可用，也不改变候选排序。
-- API Key 只在 Server 配置层解密，TSF 只读取 `[ai_translate]` 的 `enabled` 与 `languages`，从不
-  接触密钥。日志与发布记录不包含原文或译文。
-- 云端未配置、网络失败、无效 JSON、缺语种、空译文和超长结果都只显示状态并保留原文选区，可以
-  Esc 取消或再次 Enter 重试。M2 的本地后训练模型仍是禁用占位。
-
-## 6. 必测场景
-
-1. 记事本、Win32 EDIT、Chromium 与 WinUI：输入中文，回车选词后原文被选中；裸回车打开列表；
-   下键选 French，回车替换；下一次回车到宿主；选词后继续打字是追加。
-2. 打开列表后 Alt+Tab、点击另一输入框、移动选区、修改原文、切换组合或密码字段，迟到结果不改
-   任何文档。
-3. 未配置密钥、拒绝请求、返回坏 JSON、缺语种和超时都保留原文；Esc 取消后下一次回车属于宿主。
-4. 窗口化/无边框 Dota 2 仅做人工验收，禁止自动化向带反作弊的游戏发键。
+- 草稿最多 80 个 UTF-16 码元，覆盖游戏短句；超长、控制字符和密码/PIN 不进入草稿。
+- 实时翻译关闭时不创建草稿，选词直接提交，行为与水杉原版一致。
+- 必须实机验证：候选窗能显示汉字；选词回车后宿主只出现未提交草稿；下一颗回车出现多语言
+  下拉；上下切换；确认回车后只提交一次译文；提交后的下一颗回车到达游戏聊天框。
+- 自动化只能验证状态机、IPC 编译和草稿单元测试，不能替代 Dota 2 真机人工验收。
