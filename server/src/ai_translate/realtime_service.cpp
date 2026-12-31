@@ -3,6 +3,7 @@
 #include "ai/chat_completions.h"
 #include "ai_translate/cloud_contract.h"
 #include "config/ime_config.h"
+#include "ipc/ipc.h"
 #include "utils/common_utils.h"
 #include "engine/contracts/ai_translate_pipe.h"
 #include "engine/contracts/windows_ipc.h"
