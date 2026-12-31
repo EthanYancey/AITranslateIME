@@ -1,5 +1,7 @@
 # T01 产品基线与安装说明
 
+状态：已完成（结构检查、文档检查、本机 Python 测试通过）。
+
 ## 范围
 
 - 新建私有仓库 `EthanYancey/AITranslateIME`，基线上游 `develop` 保留完整提交历史与 GPL-3.0 文件。

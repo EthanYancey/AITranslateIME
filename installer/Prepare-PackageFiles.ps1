@@ -14,6 +14,8 @@ param(
     # 取清单声明的那份，免得哪天两份不同步了装出来的和测出来的不是一个东西。
     [string]$PinyinModelDirectory = 'engine/googlepinyinime-rev/data',
     [string]$DictionaryDirectory = 'MetasequoiaImeDict',
+    # AITranslateIME 行业词汇随包放到数据目录的 industry\ 下，便于设置页和翻译提示词共用一份数据。
+    [string]$IndustryDirectory = 'resources/industry',
     # 词格打分用的语言模型 sc.lm（~24 MB，几乎压不动）不随包发布：缺它时词格整句退回启发式打分。
     # 神经整句速度档模型（chinese-ime-lm 的 safetensors）从这个目录下发，是资源根下的
     # 只读文件。缺文件时引擎静默不出神经整句，但打包仍然必须带上，故这里断言存在。效果档模型
@@ -88,6 +90,7 @@ $japaneseModel = Join-Path $RepoRoot (Join-Path $DictionaryDirectory 'out\dict_j
 $japaneseModelLicense = Join-Path $RepoRoot (Join-Path $DictionaryDirectory 'source\mozc_dictionary_oss\README.txt')
 $englishDb = Join-Path $RepoRoot (Join-Path $DictionaryDirectory 'out\english.db')
 $othersDb = Join-Path $RepoRoot (Join-Path $DictionaryDirectory 'out\others.db')
+$industryVocabulary = Join-Path $RepoRoot (Join-Path $IndustryDirectory 'game\dota2.tsv')
 $zhuyinDb = Join-Path $RepoRoot (Join-Path $DictionaryDirectory 'out\msime-zhuyin.db')
 $zhuyinLicense = Join-Path $RepoRoot (Join-Path $DictionaryDirectory 'out\msime-libchewing_data_LICENSE.txt')
 $neuralModelKeyboard = Join-Path $RepoRoot (Join-Path $NeuralModelDirectory 'sentence-model.safetensors')
@@ -146,6 +149,7 @@ if 'weight' not in names or pk != ['word', 'display']:
         throw "英文词库数据库 schema 检查失败：$englishDb"
     }
     Assert-PathExists -LiteralPath $othersDb -Description '杂项数据库 others.db'
+    Assert-PathExists -LiteralPath $industryVocabulary -Description 'Dota 2 行业词汇 dota2.tsv'
     Assert-PathExists -LiteralPath $dictionarySourceExporter -Description '词库文本源导出脚本 pack-dictionary-source.py'
     Assert-PathExists -LiteralPath $neuralModelKeyboard -Description '神经整句模型 sentence-model.safetensors'
     Assert-PathExists -LiteralPath $neuralModelNotice -Description 'chinese-ime-lm 授权声明 NOTICE.md'
@@ -199,6 +203,9 @@ else {
     Copy-Item -LiteralPath $neuralModelKeyboard -Destination (Join-Path $targetAppData 'sentence-model.safetensors') -Force
     # 权重是 Apache-2.0 的第三方作品，授权声明必须随二进制到用户磁盘上。
     Copy-Item -LiteralPath $neuralModelNotice -Destination (Join-Path $targetAppData 'chinese-ime-lm-NOTICE.md') -Force
+    $targetIndustry = Join-Path $targetAppData 'industry\game'
+    New-Item -ItemType Directory -Path $targetIndustry -Force | Out-Null
+    Copy-Item -LiteralPath $industryVocabulary -Destination (Join-Path $targetIndustry 'dota2.tsv') -Force
 
     $defaultConfigPath = Join-Path $targetAppData 'config.default.toml'
     # 出厂配置来自本仓库的 default_config，不依赖本机是否已安装输入法。

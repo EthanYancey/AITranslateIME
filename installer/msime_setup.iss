@@ -884,6 +884,7 @@ begin
     (CompareText(FileName, 'others.db') = 0) or
     (CompareText(FileName, 'sentence-model.safetensors') = 0) or
     (CompareText(FileName, 'chinese-ime-lm-NOTICE.md') = 0) or
+    (CompareText(FileName, 'industry') = 0) or
     (CompareText(FileName, 'config.default.toml') = 0) or
     (CompareText(FileName, 'helpcodes') = 0) or
     (CompareText(FileName, 'radical') = 0) or
@@ -1318,7 +1319,7 @@ begin
     '点「是」把它们一起删除。';
   if CompareText(Directory, ExpandConstant('{localappdata}\metasequoiaime')) <> 0 then
     Result := Result + #13#10 + #13#10 +
-      '重新安装时，在「选择数据位置」页选这个目录就能接着用。';
+      '重新安装时，在「设置用户数据位置」页选这个目录就能接着用。';
 end;
 
 { 静默卸载（脚本、批量部署）不弹框，照旧删除；要保留须明确带 /KEEPDATA。}

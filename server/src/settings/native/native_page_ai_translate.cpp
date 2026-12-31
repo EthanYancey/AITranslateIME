@@ -26,11 +26,6 @@ std::shared_ptr<Column> Card(std::initializer_list<VisualPtr> children)
     return column;
 }
 
-std::shared_ptr<Dropdown> GridDropdown(std::vector<DropdownOption> options)
-{
-    return std::make_shared<Dropdown>(std::move(options), Dropdown::Options{});
-}
-
 std::vector<std::string> ParseLanguageCodes(const std::wstring &text)
 {
     const std::string utf8 = Narrow(text);

@@ -489,7 +489,7 @@ function Assert-DataDirIsScratch([string]$Path) {
 
 $promptPrimary = '点「否」保留这些数据（推荐），重新安装后接着使用；'
 $promptAlternative = '点「是」把它们一起删除。'
-$promptReselect = '重新安装时，在「选择数据位置」页选这个目录就能接着用。'
+$promptReselect = '重新安装时，在「设置用户数据位置」页选这个目录就能接着用。'
 $uiDefaultDirectory = [IO.Path]::GetFullPath((Join-Path $env:LOCALAPPDATA 'metasequoiaime'))
 
 try {

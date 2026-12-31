@@ -9,6 +9,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+import tomllib
 import unittest
 
 
@@ -58,6 +59,23 @@ class ProductBaselineTests(unittest.TestCase):
         self.assertIn("Program Files", text)
         self.assertIn("用户数据目录", text)
         self.assertIn("uiAccess", text)
+
+    def test_ai_translate_config_templates_match_and_ship_disabled(self) -> None:
+        paths = [
+            ROOT / "installer" / "default_config" / "config.default.toml",
+            ROOT / "server" / "assets" / "config" / "config.toml",
+        ]
+        parsed = [tomllib.loads(path.read_text(encoding="utf-8")) for path in paths]
+        for config in parsed:
+            section = config["ai_translate"]
+            self.assertFalse(section["enabled"])
+            self.assertEqual(section["provider"], "deepseek")
+            self.assertEqual(section["endpoint"], "https://api.deepseek.com/chat/completions")
+            self.assertEqual(section["model"], "deepseek-v4-flash")
+            self.assertEqual(section["json_mode"], "auto")
+            self.assertEqual(section["languages"], ["en", "fr", "ru", "de", "ja", "ko"])
+            self.assertTrue(section["api_key"].startswith("<") and section["api_key"].endswith(">"))
+        self.assertEqual(parsed[0]["ai_translate"], parsed[1]["ai_translate"])
 
 
 class DotaTermCatalogTests(unittest.TestCase):
