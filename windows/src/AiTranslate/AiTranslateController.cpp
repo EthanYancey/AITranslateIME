@@ -41,8 +41,8 @@ bool Utf8ToWide(const std::string &text, std::wstring &out)
         return true;
     if (text.size() > static_cast<std::size_t>((std::numeric_limits<int>::max)()))
         return false;
-    const int required = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, text.data(), static_cast<int>(text.size()),
-                                             nullptr, 0);
+    const int required =
+        MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, text.data(), static_cast<int>(text.size()), nullptr, 0);
     if (required <= 0)
         return false;
     out.resize(static_cast<std::size_t>(required));
@@ -84,7 +84,8 @@ bool ReadRangeText(ITfRange *source, TfEditCookie ec, std::wstring &out, std::si
     bool ok = true;
     while (out.size() <= maxUnits)
     {
-        const ULONG request = static_cast<ULONG>((std::min)(sizeof(block) / sizeof(block[0]), maxUnits + 1 - out.size()));
+        const ULONG request =
+            static_cast<ULONG>((std::min)(sizeof(block) / sizeof(block[0]), maxUnits + 1 - out.size()));
         ULONG fetched = 0;
         const HRESULT hr = SafeGetText(reader, ec, block, request, &fetched);
         if (FAILED(hr) || fetched == 0)
@@ -117,6 +118,17 @@ bool MatchesCommitted(const std::wstring &actual, const std::wstring &pending)
     // The upstream Chinese/ASCII spacing policy may add one boundary space
     // inside the composition range at commit. Keep that exact document text.
     return actual == L" " + pending || actual == pending + L" " || actual == L" " + pending + L" ";
+}
+
+bool IsOriginalRange(ITfRange *selection, ITfRange *original, TfEditCookie ec)
+{
+    if (!selection || !original)
+        return false;
+    LONG startComparison = 1;
+    LONG endComparison = 1;
+    return SUCCEEDED(selection->CompareStart(ec, original, TF_ANCHOR_START, &startComparison)) &&
+           SUCCEEDED(selection->CompareEnd(ec, original, TF_ANCHOR_END, &endComparison)) && startComparison == 0 &&
+           endComparison == 0;
 }
 
 AiTranslate::FlowKey FlowKeyFor(WPARAM key)
@@ -187,11 +199,19 @@ std::vector<std::wstring> PickerItems(const std::vector<std::string> &languages)
 class CAiReadSelectionEditSession final : public CEditSessionBase
 {
   public:
-    CAiReadSelectionEditSession(CMetasequoiaIME *service, ITfContext *context, uint64_t focusToken,
+    CAiReadSelectionEditSession(CMetasequoiaIME *service, ITfContext *context, ITfRange *original, uint64_t focusToken,
                                 uint64_t compositionEpoch, bool *readable, bool *sensitive, std::wstring *text)
         : CEditSessionBase(service, context), _focusToken(focusToken), _compositionEpoch(compositionEpoch),
-          _readable(readable), _sensitive(sensitive), _text(text)
+          _original(original), _readable(readable), _sensitive(sensitive), _text(text)
     {
+        if (_original)
+            _original->AddRef();
+    }
+
+    ~CAiReadSelectionEditSession() override
+    {
+        if (_original)
+            _original->Release();
     }
 
     STDMETHODIMP DoEditSession(TfEditCookie ec) override
@@ -208,7 +228,7 @@ class CAiReadSelectionEditSession final : public CEditSessionBase
         if (FAILED(_pContext->GetSelection(ec, TF_DEFAULT_SELECTION, 1, &selection, &fetched)) || fetched != 1 ||
             !selection.range)
             return S_OK;
-        *_readable = ReadRangeText(selection.range, ec, *_text);
+        *_readable = ReadRangeText(selection.range, ec, *_text) && IsOriginalRange(selection.range, _original, ec);
         selection.range->Release();
         return S_OK;
     }
@@ -216,6 +236,7 @@ class CAiReadSelectionEditSession final : public CEditSessionBase
   private:
     uint64_t _focusToken;
     uint64_t _compositionEpoch;
+    ITfRange *_original;
     bool *_readable;
     bool *_sensitive;
     std::wstring *_text;
@@ -225,18 +246,26 @@ class CAiApplyTranslationEditSession final : public CEditSessionBase
 {
   public:
     CAiApplyTranslationEditSession(CMetasequoiaIME *service, ITfContext *context,
-                                   const AiTranslate::SessionContext &expected, std::wstring source,
+                                   const AiTranslate::SessionContext &expected, ITfRange *original, std::wstring source,
                                    std::wstring translation)
         : CEditSessionBase(service, context), _expected(expected), _source(std::move(source)),
-          _translation(std::move(translation))
+          _translation(std::move(translation)), _original(original)
     {
+        if (_original)
+            _original->AddRef();
+    }
+
+    ~CAiApplyTranslationEditSession() override
+    {
+        if (_original)
+            _original->Release();
     }
 
     STDMETHODIMP DoEditSession(TfEditCookie ec) override
     {
         const auto scope = _pTextService->_EnterEditSession();
-        if (!IsContextCurrent(_pTextService, _expected, _pContext) ||
-            SelectionHasSensitiveInputScope(_pContext, ec) || _translation.empty())
+        if (!IsContextCurrent(_pTextService, _expected, _pContext) || SelectionHasSensitiveInputScope(_pContext, ec) ||
+            _translation.empty())
             return S_FALSE;
         TF_SELECTION selection = {};
         ULONG fetched = 0;
@@ -244,7 +273,8 @@ class CAiApplyTranslationEditSession final : public CEditSessionBase
             !selection.range)
             return S_FALSE;
         std::wstring live;
-        const bool readable = ReadRangeText(selection.range, ec, live);
+        const bool readable =
+            ReadRangeText(selection.range, ec, live) && IsOriginalRange(selection.range, _original, ec);
         selection.range->Release();
         if (!readable || live != _source)
             return S_FALSE;
@@ -255,15 +285,24 @@ class CAiApplyTranslationEditSession final : public CEditSessionBase
     AiTranslate::SessionContext _expected;
     std::wstring _source;
     std::wstring _translation;
+    ITfRange *_original;
 };
 
 class CAiClearSelectionEditSession final : public CEditSessionBase
 {
   public:
     CAiClearSelectionEditSession(CMetasequoiaIME *service, ITfContext *context,
-                                 const AiTranslate::SessionContext &expected, std::wstring source)
-        : CEditSessionBase(service, context), _expected(expected), _source(std::move(source))
+                                 const AiTranslate::SessionContext &expected, ITfRange *original, std::wstring source)
+        : CEditSessionBase(service, context), _expected(expected), _source(std::move(source)), _original(original)
     {
+        if (_original)
+            _original->AddRef();
+    }
+
+    ~CAiClearSelectionEditSession() override
+    {
+        if (_original)
+            _original->Release();
     }
 
     STDMETHODIMP DoEditSession(TfEditCookie ec) override
@@ -277,7 +316,8 @@ class CAiClearSelectionEditSession final : public CEditSessionBase
             !selection.range)
             return S_FALSE;
         std::wstring live;
-        const bool readable = ReadRangeText(selection.range, ec, live);
+        const bool readable =
+            ReadRangeText(selection.range, ec, live) && IsOriginalRange(selection.range, _original, ec);
         if (!readable || live != _source)
         {
             selection.range->Release();
@@ -293,6 +333,7 @@ class CAiClearSelectionEditSession final : public CEditSessionBase
   private:
     AiTranslate::SessionContext _expected;
     std::wstring _source;
+    ITfRange *_original;
 };
 
 void CMetasequoiaIME::_RememberAiCommitSource(_In_ const CStringRange *text)
@@ -328,6 +369,12 @@ void CMetasequoiaIME::_PromoteAiTranslateSelection(TfEditCookie ec, _In_ ITfCont
         committedRange->Release();
         return;
     }
+    ITfRange *trackedRange = nullptr;
+    if (FAILED(committedRange->Clone(&trackedRange)) || !trackedRange)
+    {
+        committedRange->Release();
+        return;
+    }
     TF_SELECTION selection = {};
     selection.range = committedRange;
     selection.style.ase = TF_AE_NONE;
@@ -335,10 +382,16 @@ void CMetasequoiaIME::_PromoteAiTranslateSelection(TfEditCookie ec, _In_ ITfCont
     const HRESULT selected = pContext->SetSelection(ec, 1, &selection);
     committedRange->Release();
     if (FAILED(selected))
+    {
+        trackedRange->Release();
         return;
+    }
     std::string sourceUtf8;
     if (!WideToUtf8(actual, sourceUtf8))
+    {
+        trackedRange->Release();
         return;
+    }
     AiTranslate::SessionContext context;
     context.client_id = GetPipeClientId();
     context.activation_epoch = _CaptureFocusSessionToken();
@@ -346,10 +399,14 @@ void CMetasequoiaIME::_PromoteAiTranslateSelection(TfEditCookie ec, _In_ ITfCont
     context.composition_epoch = _CaptureCompositionEpoch();
     const AiTranslate::FlowDecision decision = _aiFlow.OnCommit(context, sourceUtf8, false);
     if (decision.action != AiTranslate::FlowAction::CaptureSelection)
+    {
+        trackedRange->Release();
         return;
+    }
     _ReleaseAiTranslateContext();
     _aiSelectedContext = pContext;
     _aiSelectedContext->AddRef();
+    _aiOriginalRange = trackedRange;
     _aiSelectionContext = context;
     _aiSourceWide = std::move(actual);
 }
@@ -361,6 +418,11 @@ void CMetasequoiaIME::_ReleaseAiTranslateContext()
         _aiSelectedContext->Release();
         _aiSelectedContext = nullptr;
     }
+    if (_aiOriginalRange)
+    {
+        _aiOriginalRange->Release();
+        _aiOriginalRange = nullptr;
+    }
     _aiSelectionContext = {};
     _aiSourceWide.clear();
 }
@@ -368,24 +430,35 @@ void CMetasequoiaIME::_ReleaseAiTranslateContext()
 void CMetasequoiaIME::_CancelAiTranslateSelection(bool clearDocumentSelection)
 {
     ITfContext *context = _aiSelectedContext;
+    ITfRange *original = _aiOriginalRange;
     _aiSelectedContext = nullptr;
+    _aiOriginalRange = nullptr;
     const auto expected = _aiSelectionContext;
     const std::wstring source = _aiSourceWide;
     _aiSelectionContext = {};
     _aiSourceWide.clear();
     _aiPicker.Hide();
     if (!context)
+    {
+        if (original)
+            original->Release();
         return;
+    }
     if (clearDocumentSelection && !source.empty())
     {
-        auto *session = new (std::nothrow) CAiClearSelectionEditSession(this, context, expected, source);
+        auto *session = new (std::nothrow) CAiClearSelectionEditSession(this, context, expected, original, source);
         if (session)
         {
             HRESULT result = E_FAIL;
-            context->RequestEditSession(_tfClientId, session, TF_ES_ASYNCDONTCARE | TF_ES_READWRITE, &result);
+            const HRESULT requested =
+                context->RequestEditSession(_tfClientId, session, TF_ES_SYNC | TF_ES_READWRITE, &result);
+            if (FAILED(requested) || FAILED(result))
+                context->RequestEditSession(_tfClientId, session, TF_ES_ASYNCDONTCARE | TF_ES_READWRITE, &result);
             session->Release();
         }
     }
+    if (original)
+        original->Release();
     context->Release();
 }
 
@@ -405,9 +478,10 @@ bool CMetasequoiaIME::_AiTranslateOnTestKeyDown(WPARAM wParam, LPARAM lParam)
         return true;
     }
     // A different key or a chord ends the ownership of the old selection and
-    // belongs to the host. Its own edit will replace/move the selected text.
+    // belongs to the host. Collapse first so typing continues after the source
+    // instead of replacing it with the next character.
     (void)_aiFlow.OnKey(key, modifiers);
-    _CancelAiTranslateSelection(false);
+    _CancelAiTranslateSelection(true);
     return false;
 }
 
@@ -433,19 +507,45 @@ void CMetasequoiaIME::_RequestAiTranslateApply(const std::string &translationUtf
     ITfContext *context = _aiSelectedContext;
     const auto expected = _aiSelectionContext;
     const std::wstring source = _aiSourceWide;
+    const auto restoreSourceSelection = [&]() {
+        std::string sourceUtf8;
+        if (!context || !_aiOriginalRange || !IsContextCurrent(this, expected, context) ||
+            !WideToUtf8(source, sourceUtf8))
+            return false;
+        bool readable = false;
+        bool sensitive = true;
+        std::wstring live;
+        auto *read =
+            new (std::nothrow) CAiReadSelectionEditSession(this, context, _aiOriginalRange, expected.focus_token,
+                                                           expected.composition_epoch, &readable, &sensitive, &live);
+        if (!read)
+            return false;
+        HRESULT result = E_FAIL;
+        const HRESULT requested = context->RequestEditSession(_tfClientId, read, TF_ES_SYNC | TF_ES_READ, &result);
+        read->Release();
+        if (FAILED(requested) || FAILED(result) || !readable || sensitive || live != source)
+            return false;
+        return _aiFlow.OnCommit(expected, sourceUtf8, false).action == AiTranslate::FlowAction::CaptureSelection;
+    };
     if (!context || source.empty() || !Utf8ToWide(translationUtf8, translation) || translation.empty())
     {
-        _CancelAiTranslateSelection(false);
+        if (!restoreSourceSelection())
+            _CancelAiTranslateSelection(false);
         return;
     }
     auto *session = new (std::nothrow)
-        CAiApplyTranslationEditSession(this, context, expected, source, std::move(translation));
+        CAiApplyTranslationEditSession(this, context, expected, _aiOriginalRange, source, std::move(translation));
+    bool applied = false;
     if (session)
     {
         HRESULT result = E_FAIL;
-        context->RequestEditSession(_tfClientId, session, TF_ES_ASYNCDONTCARE | TF_ES_READWRITE, &result);
+        const HRESULT requested =
+            context->RequestEditSession(_tfClientId, session, TF_ES_SYNC | TF_ES_READWRITE, &result);
+        applied = SUCCEEDED(requested) && result == S_OK;
         session->Release();
     }
+    if (!applied && restoreSourceSelection())
+        return;
     _aiPicker.Hide();
     _ReleaseAiTranslateContext();
 }
@@ -520,7 +620,7 @@ void CMetasequoiaIME::_HandleAiTranslationPayload(uint64_t requestId, const std:
         return;
     }
     auto *read = new (std::nothrow)
-        CAiReadSelectionEditSession(this, _aiSelectedContext, _aiSelectionContext.focus_token,
+        CAiReadSelectionEditSession(this, _aiSelectedContext, _aiOriginalRange, _aiSelectionContext.focus_token,
                                     _aiSelectionContext.composition_epoch, &readable, &sensitive, &liveWide);
     if (!read)
     {
@@ -586,7 +686,8 @@ void CMetasequoiaIME::_ReconcileAiTranslateSelection(_In_ ITfContext *pContext, 
         return;
     }
     std::wstring live;
-    const bool readable = ReadRangeText(selection.range, ecReadOnly, live);
+    const bool readable = ReadRangeText(selection.range, ecReadOnly, live) &&
+                          IsOriginalRange(selection.range, _aiOriginalRange, ecReadOnly);
     selection.range->Release();
     std::string liveUtf8;
     if (!readable || live != _aiSourceWide || !WideToUtf8(live, liveUtf8) || liveUtf8 != _aiFlow.Source())

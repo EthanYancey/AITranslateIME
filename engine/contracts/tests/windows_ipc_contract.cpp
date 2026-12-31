@@ -95,7 +95,7 @@ int main()
         using namespace FanyImeAiTranslate;
         const WireString french =
             WidenAscii("Bonjour ") + WireString{u'\u4e16', u'\u754c', static_cast<FanyImeWireChar>(0xD83C),
-                                                  static_cast<FanyImeWireChar>(0xDFAE)};
+                                                static_cast<FanyImeWireChar>(0xDFAE)};
         const WireString chinese = WireString{u'\u4f60', u'\u597d'};
         const WireString longEnglish = WidenAscii("Hello ") + WireString(300, L'!');
         WireString payload;
@@ -128,8 +128,8 @@ int main()
         CHECK(shortTranslation.valid && shortTranslation.success && shortTranslation.translations.size() == 1);
         CHECK(!DecodePayload(WidenAscii("R|en=00000009:abc")).valid);
         CHECK(EncodeWorkerFrames(1, WireString(kMaxPayloadChars + 1, L'x')).empty());
-        const auto offer = FanyImeProtocol::Hello(
-            7, 129, FanyImeProtocol::Capabilities | FanyImeProtocol::AiTranslation);
+        const auto offer =
+            FanyImeProtocol::Hello(7, 129, FanyImeProtocol::Capabilities | FanyImeProtocol::AiTranslation);
         CHECK((FanyImeProtocol::Negotiate(offer, FanyImeProtocol::Capabilities | FanyImeProtocol::AiTranslation)
                    .capabilities &
                FanyImeProtocol::AiTranslation) != 0);

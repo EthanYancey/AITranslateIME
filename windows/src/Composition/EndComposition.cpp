@@ -8,6 +8,7 @@
 #include "OfflineCommitPolicy.h"
 #include <debugapi.h>
 #include <fmt/xchar.h>
+#include <utility>
 
 namespace
 {

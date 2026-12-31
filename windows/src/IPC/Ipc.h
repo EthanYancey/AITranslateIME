@@ -30,6 +30,7 @@ class CMetasequoiaIME;
 
 int ConnectToAllNamedpipe();
 int ConnectToTsfNamedpipe();
+uint64_t GetPipeClientId();
 void CloseIpc();
 int CloseNamedpipe();
 void ResetNamedpipeReplyState();

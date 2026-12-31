@@ -272,8 +272,8 @@ bool IsValidMainPipeFrame(const FanyImeNamedpipeData &pipe_data)
         return false;
     }
     if (pipe_data.event_type == FanyImePipeEventType::AiTranslateRequest &&
-        (pipe_data.request_id == 0 || pipe_data.request_id == FANY_IME_NO_REQUEST_ID ||
-         pipe_data.modifiers_down == 0 || pipe_data.modifiers_down > FanyImeAiTranslate::kMaxRequestChunks ||
+        (pipe_data.request_id == 0 || pipe_data.request_id == FANY_IME_NO_REQUEST_ID || pipe_data.modifiers_down == 0 ||
+         pipe_data.modifiers_down > FanyImeAiTranslate::kMaxRequestChunks ||
          pipe_data.keycode >= pipe_data.modifiers_down || pipe_data.pinyin_length <= 0 ||
          pipe_data.pinyin_string[pipe_data.pinyin_length] != L'\0'))
         return false;

@@ -547,13 +547,6 @@ double GetElapsedMilliseconds(const LARGE_INTEGER &startCounter, const LARGE_INT
            static_cast<double>(frequency.QuadPart);
 }
 
-uint64_t GetPipeClientId()
-{
-    thread_local const uint64_t clientId =
-        (static_cast<uint64_t>(GetCurrentProcessId()) << 32) | static_cast<uint64_t>(GetCurrentThreadId());
-    return clientId;
-}
-
 void ClosePipeHandleIfValid(HANDLE &hPipeHandle)
 {
     if (IsValidPipeHandle(hPipeHandle))
@@ -932,6 +925,13 @@ bool TryOpenClientPipe(HANDLE &hPipeHandle, const wchar_t *pipeName, UINT pipeRo
     return true;
 }
 } // namespace
+
+uint64_t GetPipeClientId()
+{
+    thread_local const uint64_t clientId =
+        (static_cast<uint64_t>(GetCurrentProcessId()) << 32) | static_cast<uint64_t>(GetCurrentThreadId());
+    return clientId;
+}
 
 bool VerifyPipeServerIdentity(HANDLE pipe)
 {

@@ -142,9 +142,9 @@ void CAiTranslatePicker::Paint(HDC dc, const RECT &bounds) const
     FillRect(dc, &all, background);
     DeleteObject(background);
     SetBkMode(dc, TRANSPARENT);
-    HFONT font = CreateFontW(-Scale(16, dpi), 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET,
-                             OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, DEFAULT_PITCH | FF_SWISS,
-                             L"Microsoft YaHei UI");
+    HFONT font =
+        CreateFontW(-Scale(16, dpi), 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS,
+                    CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, DEFAULT_PITCH | FF_SWISS, L"Microsoft YaHei UI");
     HFONT oldFont = font ? static_cast<HFONT>(SelectObject(dc, font)) : nullptr;
 
     SetTextColor(dc, RGB(166, 178, 202));
@@ -161,8 +161,7 @@ void CAiTranslatePicker::Paint(HDC dc, const RECT &bounds) const
     for (std::size_t i = 0; i < _items.size(); ++i)
     {
         const int top = listTop + Scale(static_cast<int>(i) * kRowHeight, dpi);
-        RECT row{Scale(8, dpi), top + Scale(1, dpi), bounds.right - Scale(8, dpi),
-                 top + Scale(kRowHeight - 1, dpi)};
+        RECT row{Scale(8, dpi), top + Scale(1, dpi), bounds.right - Scale(8, dpi), top + Scale(kRowHeight - 1, dpi)};
         if (i == _selected)
         {
             const HBRUSH highlight = CreateSolidBrush(RGB(44, 100, 214));
@@ -189,8 +188,7 @@ void CAiTranslatePicker::Paint(HDC dc, const RECT &bounds) const
     SetTextColor(dc, _error ? RGB(255, 133, 133) : RGB(166, 178, 202));
     const std::wstring footer = _status.empty() ? L"↑ / ↓ 切换    Enter 确认    Esc 取消" : _status;
     RECT status{Scale(14, dpi), footerTop, bounds.right - Scale(12, dpi), bounds.bottom - Scale(3, dpi)};
-    DrawTextW(dc, footer.c_str(), -1, &status,
-              DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX | DT_END_ELLIPSIS);
+    DrawTextW(dc, footer.c_str(), -1, &status, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX | DT_END_ELLIPSIS);
 
     if (oldFont)
         SelectObject(dc, oldFont);

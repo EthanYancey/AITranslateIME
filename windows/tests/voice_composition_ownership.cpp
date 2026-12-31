@@ -123,6 +123,9 @@ class CMetasequoiaIME
     HRESULT _AddCharAndFinalize(TfEditCookie, TestContext *, CStringRange *, bool = false);
     HRESULT _InsertTextToComposition(TfEditCookie, TestContext *, CStringRange *);
     HRESULT _SetCompositionTextAndSelection(TfEditCookie, TestContext *, CStringRange *);
+    void _RememberAiCommitSource(const CStringRange *)
+    {
+    }
     // Voice preview and commit must not call this at all. Returning the
     // converted text makes a regression show up in the value checks below.
     std::wstring _ApplyCharacterWidthForCommit(const std::wstring &text)

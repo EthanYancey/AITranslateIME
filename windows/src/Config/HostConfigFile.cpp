@@ -736,10 +736,10 @@ Read<AiTranslationSettings> AiTranslate()
             while (start <= body.size())
             {
                 const size_t comma = body.find(',', start);
-                std::string item = TrimAscii(body.substr(start, comma == std::string::npos ? std::string::npos
-                                                                                            : comma - start));
-                if (item.size() >= 2 && ((item.front() == '"' && item.back() == '"') ||
-                                         (item.front() == '\'' && item.back() == '\'')))
+                std::string item =
+                    TrimAscii(body.substr(start, comma == std::string::npos ? std::string::npos : comma - start));
+                if (item.size() >= 2 &&
+                    ((item.front() == '"' && item.back() == '"') || (item.front() == '\'' && item.back() == '\'')))
                     item = item.substr(1, item.size() - 2);
                 if (!item.empty())
                     languages.push_back(item);

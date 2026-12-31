@@ -624,7 +624,7 @@ writers = "DllMain、DllAddRef、DllRelease"
 keep = "COM 进程内服务器的固定件"
 names = ["dllInstanceHandle", "dllRefCount"]
 [group.users]
-dllInstanceHandle = ["windows/src/DllMain.cpp", "windows/src/IME/MetasequoiaIME.cpp", "windows/src/LanguageBar/LanguageBar.cpp", "windows/src/Register/Register.cpp"]
+dllInstanceHandle = ["windows/src/DllMain.cpp", "windows/src/IME/MetasequoiaIME.cpp", "windows/src/LanguageBar/LanguageBar.cpp", "windows/src/Register/Register.cpp", "windows/src/AiTranslate/AiTranslateController.cpp"]
 dllRefCount = ["windows/src/Server.cpp"]
 
 [[group]]

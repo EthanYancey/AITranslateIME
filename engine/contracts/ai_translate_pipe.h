@@ -111,8 +111,7 @@ inline WorkerFrame ParseWorkerFrame(const FanyImeWireChar *data, std::size_t n =
     if (!ParseHex(data + 4, 16, request_id) || !ParseHex(data + 21, 1, flags) || !ParseHex(data + 23, 4, total) ||
         !ParseHex(data + 28, 4, index))
         return frame;
-    if (request_id == 0 || request_id == UINT64_MAX || total == 0 || total > kMaxFrames || index >= total ||
-        flags > 3)
+    if (request_id == 0 || request_id == UINT64_MAX || total == 0 || total > kMaxFrames || index >= total || flags > 3)
         return frame;
     const bool first = (flags & 1u) != 0;
     const bool last = (flags & 2u) != 0;
@@ -173,15 +172,15 @@ inline WireString EncodeHex(std::uint64_t value, std::size_t digits)
 
 // Success payload: 'R' followed by records "|lang=HEXLEN:text". The explicit
 // length preserves punctuation and non-BMP UTF-16 without escaping.
-inline bool EncodeSuccessPayload(const std::vector<std::pair<std::string, WireString>> &translations,
-                                 WireString &out)
+inline bool EncodeSuccessPayload(const std::vector<std::pair<std::string, WireString>> &translations, WireString &out)
 {
     out.assign(1, L'R');
     if (translations.empty())
         return false;
     for (const auto &entry : translations)
     {
-        if (entry.first.empty() || entry.first.size() > 16 || entry.second.empty() || entry.second.size() > 0xFFFFFFFFu)
+        if (entry.first.empty() || entry.first.size() > 16 || entry.second.empty() ||
+            entry.second.find(static_cast<FanyImeWireChar>(0)) != WireString::npos || entry.second.size() > 0xFFFFFFFFu)
             return false;
         for (const char ch : entry.first)
             if (!((ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9') || ch == '-'))

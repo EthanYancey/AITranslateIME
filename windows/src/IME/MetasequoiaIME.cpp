@@ -349,6 +349,7 @@ thread_local CMetasequoiaIME *CMetasequoiaIME::_bareShiftHookOwner = nullptr;
 
 CMetasequoiaIME::~CMetasequoiaIME()
 {
+    _ReleaseAiTranslateContext();
     _UninitBareShiftKeyboardHook();
     _ClearDeferredKeyDowns();
     _HoldResetSlot(nullptr, 0);

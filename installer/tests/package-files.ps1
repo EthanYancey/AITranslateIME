@@ -46,6 +46,7 @@ try {
         'neural-model/NOTICE.md',
         'server/assets/settings/arrow.svg',
         'server/assets/settings/sidebar/about.svg',
+        'resources/industry/game/dota2.tsv',
         'skins/default/fluent/skin.toml',
         'skins/default/canvas/skin.toml'
     )) { Write-Fixture $file }
@@ -86,6 +87,7 @@ strings = "あ亜".encode()
                          'app_data/dictionary-manifest.json',
                          'app_data/dict_pinyin.dat',
                          'app_data/sentence-model.safetensors', 'app_data/chinese-ime-lm-NOTICE.md',
+                         'app_data/industry/game/dota2.tsv',
                          'app_data/msime-zhuyin.db', 'app_data/msime-libchewing_data_LICENSE.txt',
                          'tsf_dll/32/MetasequoiaImeTsf.dll', 'tsf_dll/32/MetasequoiaImeTsf.pdb',
                          'tsf_dll/64/MetasequoiaImeTsf.dll', 'tsf_dll/64/MetasequoiaImeTsf.pdb',

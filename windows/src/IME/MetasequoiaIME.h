@@ -290,8 +290,8 @@ class CMetasequoiaIME : public ITfTextInputProcessorEx,
     // AITranslateIME explicit-language realtime flow. TSF owns the document
     // selection and final write; Server owns cloud credentials and I/O.
     void _RememberAiCommitSource(_In_ const CStringRange *text);
-    void _PromoteAiTranslateSelection(TfEditCookie ec, _In_ ITfContext *pContext,
-                                      _In_opt_ ITfRange *committedRange, const std::wstring &pending);
+    void _PromoteAiTranslateSelection(TfEditCookie ec, _In_ ITfContext *pContext, _In_opt_ ITfRange *committedRange,
+                                      const std::wstring &pending);
     bool _AiTranslateOnTestKeyDown(WPARAM wParam, LPARAM lParam);
     bool _AiTranslateOnKeyDown(WPARAM wParam, LPARAM lParam);
     void _ReconcileAiTranslateSelection(_In_ ITfContext *pContext, TfEditCookie ecReadOnly);
@@ -977,7 +977,7 @@ class CMetasequoiaIME : public ITfTextInputProcessorEx,
     std::map<UINT, WorkerCandidateCommit> _pendingServerCommitMessages;
     std::map<UINT, WorkerCompartmentSwitch> _pendingWorkerSwitchMessages;
     std::map<UINT, std::wstring> _pendingAiTranslationMessages;
-    std::map<uint64_t, std::pair<uint64_t, std::wstring>> _pendingAiTranslationIds;
+    std::map<UINT, uint64_t> _pendingAiTranslationIds;
     struct CommitReplyHost : CommitReplyPipe, CommitReplyClock, CommitReplyWindow, CommitReplyEffects
     {
         explicit CommitReplyHost(CMetasequoiaIME *textService) : service(textService)
@@ -1023,6 +1023,7 @@ class CMetasequoiaIME : public ITfTextInputProcessorEx,
     AiTranslate::TranslationFlow _aiFlow;
     AiTranslate::SessionContext _aiSelectionContext{};
     ITfContext *_aiSelectedContext = nullptr;
+    ITfRange *_aiOriginalRange = nullptr;
     std::wstring _aiSourceWide;
     std::wstring _aiPendingCommitText;
     std::wstring _aiPickerStatus;

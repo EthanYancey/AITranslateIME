@@ -1965,8 +1965,7 @@ bool SendVoiceCompositionToTsfWorker(uint64_t client_id, uint64_t activation_epo
 bool SendAiTranslationResultToTsfWorker(uint64_t client_id, uint64_t activation_epoch,
                                         std::vector<FanyImeNamedpipeDataToTsfWorkerThread> packets)
 {
-    if (!ClientNegotiatedAiTranslation(client_id) || activation_epoch == 0 || packets.empty() ||
-        packets.size() > 64)
+    if (!ClientNegotiatedAiTranslation(client_id) || activation_epoch == 0 || packets.empty() || packets.size() > 64)
         return false;
     for (const auto &packet : packets)
         if (packet.msg_type != FanyImeWorkerReplyType::AiTranslationResult)

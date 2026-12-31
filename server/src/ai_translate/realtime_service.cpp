@@ -38,12 +38,21 @@ struct Job
     std::wstring source_utf16;
 };
 
-std::mutex g_mutex;
-std::condition_variable g_ready;
-std::deque<Job> g_jobs;
-std::thread g_thread;
-bool g_started = false;
-std::atomic_bool g_stopping{false};
+struct SharedState
+{
+    std::mutex mutex;
+    std::condition_variable ready;
+    std::deque<Job> jobs;
+    std::thread worker;
+    bool started = false;
+    std::atomic_bool stopping{false};
+};
+
+SharedState &State()
+{
+    static SharedState state;
+    return state;
+}
 
 bool Utf8ToWide(const std::string &text, std::wstring &out)
 {
@@ -52,8 +61,8 @@ bool Utf8ToWide(const std::string &text, std::wstring &out)
         return true;
     if (text.size() > static_cast<std::size_t>((std::numeric_limits<int>::max)()))
         return false;
-    const int required = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, text.data(), static_cast<int>(text.size()),
-                                             nullptr, 0);
+    const int required =
+        MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, text.data(), static_cast<int>(text.size()), nullptr, 0);
     if (required <= 0)
         return false;
     out.resize(static_cast<std::size_t>(required));
@@ -96,8 +105,8 @@ TermCatalog LoadDotaCatalog()
     TermCatalog catalog;
     try
     {
-        std::filesystem::path path = std::filesystem::path(CommonUtils::get_ime_data_path_w()) / L"industry" /
-                                     L"game" / L"dota2.tsv";
+        std::filesystem::path path =
+            std::filesystem::path(CommonUtils::get_ime_data_path_w()) / L"industry" / L"game" / L"dota2.tsv";
         std::ifstream input(path, std::ios::binary);
         if (!input)
             return catalog;
@@ -119,8 +128,8 @@ void SendPayload(const Job &job, const WireString &payload)
     auto frames = FanyImeAiTranslate::EncodeWorkerFrames(job.request_id, payload);
     if (frames.empty())
     {
-        frames = FanyImeAiTranslate::EncodeWorkerFrames(job.request_id,
-                                                       FanyImeAiTranslate::EncodeErrorPayload(WireString(L"译文结果过长")));
+        frames = FanyImeAiTranslate::EncodeWorkerFrames(
+            job.request_id, FanyImeAiTranslate::EncodeErrorPayload(WireString(L"译文结果过长")));
     }
     if (frames.empty())
         return;
@@ -140,6 +149,7 @@ void SendPayload(const Job &job, const WireString &payload)
 
 void Process(const Job &job)
 {
+    SharedState &state = State();
     const auto fail = [&job](const std::string &reason) {
         std::wstring wide;
         Utf8ToWide(reason.empty() ? "translation failed" : reason, wide);
@@ -172,8 +182,8 @@ void Process(const Job &job)
 
     const ChatCompletions::Result result =
         ChatCompletions::FetchContent(config.endpoint, config.api_key, request_body, kRealtimeTranslationTimeoutMs,
-                                      [] { return g_stopping.load(std::memory_order_relaxed); });
-    if (g_stopping.load(std::memory_order_relaxed))
+                                      [&state] { return state.stopping.load(std::memory_order_relaxed); });
+    if (state.stopping.load(std::memory_order_relaxed))
         return;
     if (!result.content)
     {
@@ -209,16 +219,18 @@ void Process(const Job &job)
 
 void WorkerLoop()
 {
+    SharedState &state = State();
     for (;;)
     {
         Job job;
         {
-            std::unique_lock lock(g_mutex);
-            g_ready.wait(lock, [] { return g_stopping.load(std::memory_order_acquire) || !g_jobs.empty(); });
-            if (g_stopping.load(std::memory_order_acquire) && g_jobs.empty())
+            std::unique_lock lock(state.mutex);
+            state.ready.wait(
+                lock, [&state] { return state.stopping.load(std::memory_order_acquire) || !state.jobs.empty(); });
+            if (state.stopping.load(std::memory_order_acquire) && state.jobs.empty())
                 return;
-            job = std::move(g_jobs.front());
-            g_jobs.pop_front();
+            job = std::move(state.jobs.front());
+            state.jobs.pop_front();
         }
         Process(job);
     }
@@ -227,44 +239,47 @@ void WorkerLoop()
 
 void Start()
 {
-    std::lock_guard lock(g_mutex);
-    if (g_started)
+    SharedState &state = State();
+    std::lock_guard lock(state.mutex);
+    if (state.started)
         return;
-    g_stopping.store(false, std::memory_order_release);
-    g_jobs.clear();
-    g_thread = std::thread(WorkerLoop);
-    g_started = true;
+    state.stopping.store(false, std::memory_order_release);
+    state.jobs.clear();
+    state.worker = std::thread(WorkerLoop);
+    state.started = true;
 }
 
 void Stop()
 {
+    SharedState &state = State();
     {
-        std::lock_guard lock(g_mutex);
-        if (!g_started)
+        std::lock_guard lock(state.mutex);
+        if (!state.started)
             return;
-        g_stopping.store(true, std::memory_order_release);
-        g_jobs.clear();
+        state.stopping.store(true, std::memory_order_release);
+        state.jobs.clear();
     }
-    g_ready.notify_all();
-    if (g_thread.joinable())
-        g_thread.join();
-    std::lock_guard lock(g_mutex);
-    g_started = false;
+    state.ready.notify_all();
+    if (state.worker.joinable())
+        state.worker.join();
+    std::lock_guard lock(state.mutex);
+    state.started = false;
 }
 
 bool Submit(std::uint64_t client_id, std::uint64_t activation_epoch, std::uint64_t request_id,
             std::wstring source_utf16)
 {
-    if (client_id == 0 || activation_epoch == 0 || request_id == 0 || request_id == UINT64_MAX || source_utf16.empty() ||
-        g_stopping.load(std::memory_order_acquire))
+    SharedState &state = State();
+    if (client_id == 0 || activation_epoch == 0 || request_id == 0 || request_id == UINT64_MAX ||
+        source_utf16.empty() || state.stopping.load(std::memory_order_acquire))
         return false;
     {
-        std::lock_guard lock(g_mutex);
-        if (!g_started || g_jobs.size() >= 16)
+        std::lock_guard lock(state.mutex);
+        if (!state.started || state.stopping.load(std::memory_order_acquire) || state.jobs.size() >= 16)
             return false;
-        g_jobs.push_back(Job{client_id, activation_epoch, request_id, std::move(source_utf16)});
+        state.jobs.push_back(Job{client_id, activation_epoch, request_id, std::move(source_utf16)});
     }
-    g_ready.notify_one();
+    state.ready.notify_one();
     return true;
 }
 } // namespace AiTranslate::RealtimeService
