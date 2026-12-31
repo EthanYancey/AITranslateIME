@@ -567,6 +567,11 @@ class InterruptibleSession final : public EngineInputSession
 constexpr std::chrono::milliseconds kAmpleForAnUnblockedCancel{200};
 } // namespace
 
+bool ClientNegotiatedAiTranslationDraft(uint64_t)
+{
+    return false;
+}
+
 typing::Outlets &SessionOutlets()
 {
     static RecordingReplyOutlet reply{g_recorded};
