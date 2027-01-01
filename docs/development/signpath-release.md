@@ -2,7 +2,7 @@
 
 AITranslateIME 的生产签名目标是 [SignPath Foundation](https://signpath.org/) 提供的免费开源代码签名。GitHub Actions 的签名请求代码已复用上游 `release.yml`，本页记录 fork 侧的配置、验证和发版流程。
 
-当前状态：**仓库侧集成已完成，尚待 SignPath Foundation 为本 fork 建立独立项目并签发 API token。** 在变量和 secret 配置前，正式 Release 不得标记为 SignPath 签名版；v0.9.2 仍是开发构建自签名包。
+当前状态：**仓库侧集成已完成，SignPath Foundation 申请表已于 2027-01-01 提交，尚待 SignPath 审核、为本 fork 建立独立项目并签发 API token。** 在变量和 secret 配置前，正式 Release 不得标记为 SignPath 签名版；v0.9.2 仍是开发构建自签名包。
 
 ## 1. 申请前仓库条件
 

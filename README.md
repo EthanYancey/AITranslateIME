@@ -20,7 +20,7 @@ AITranslateIME 是以开源输入法水杉（msime-windows）为基座的 Window
 
 Free code signing provided by [SignPath.io](https://signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
 
-- **Status:** SignPath Foundation production signing is being integrated for this public GPL-3.0 fork. Releases up to v0.9.2 use the development-build self-signed certificate path; releases will be marked as SignPath-signed only after the SignPath project is approved and configured.
+- **Status:** The SignPath Foundation application for this public GPL-3.0 fork was submitted on 2027-01-01 and is awaiting SignPath review/onboarding. Releases up to v0.9.2 use the development-build self-signed certificate path; releases will be marked as SignPath-signed only after the SignPath project is approved and configured.
 - **Authors / committers / reviewers:** [EthanYancey](https://github.com/EthanYancey).
 - **Release manager / SignPath approver:** [EthanYancey](https://github.com/EthanYancey), the sole repository owner and approver.
 - **Privacy policy:** [PRIVACY.md](PRIVACY.md).
