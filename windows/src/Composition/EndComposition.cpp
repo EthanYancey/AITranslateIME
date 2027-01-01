@@ -181,6 +181,7 @@ void CMetasequoiaIME::_HandleKeepTypedTextAndEndComposition(TfEditCookie ec, _In
 
 HRESULT CMetasequoiaIME::_RequestKeepTypedTextEditSession(_In_ ITfContext *pContext, UINT resetToken)
 {
+    _AiDraftTrace(L"request keep typed text reset word=" + GlobalIme::word_for_creating_word);
     CKeepTypedTextEditSession *pEditSession = new (std::nothrow) CKeepTypedTextEditSession(this, pContext, resetToken);
     if (pEditSession == nullptr)
     {
@@ -202,6 +203,8 @@ HRESULT CMetasequoiaIME::_RequestKeepTypedTextEditSession(_In_ ITfContext *pCont
 void CMetasequoiaIME::_TerminateComposition(TfEditCookie ec, _In_ ITfContext *pContext, BOOL discardPreview,
                                             _Out_opt_ HRESULT *result, bool countStatistics)
 {
+    _AiDraftTrace(L"terminate composition word=" + GlobalIme::word_for_creating_word + L" discard=" +
+                  std::to_wstring(discardPreview != FALSE));
     if (result)
     {
         *result = S_OK;

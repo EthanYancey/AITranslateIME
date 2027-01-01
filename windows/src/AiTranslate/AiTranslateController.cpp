@@ -489,7 +489,10 @@ HRESULT CMetasequoiaIME::_HandleAiDraftBackspace(TfEditCookie ec, _In_ ITfContex
     _AiDraftTrace(L"ai-draft-backspace payload hr=" + std::to_wstring(static_cast<long>(hr)) + L" word=" +
                   GlobalIme::word_for_creating_word);
     if (SUCCEEDED(hr))
-        (void)SendAiTranslateDraftText(next);
+    {
+        const bool synced = SendAiTranslateDraftText(next);
+        _AiDraftTrace(L"ai-draft-backspace sync sent=" + std::to_wstring(synced) + L" next=" + next);
+    }
     return hr;
 }
 
@@ -522,7 +525,10 @@ HRESULT CMetasequoiaIME::_HandleAiDraftPunctuation(TfEditCookie ec, _In_ ITfCont
     const HRESULT hr = _ApplyCreatingWordPayload(ec, pContext, payload);
     _AiDraftTrace(L"ai-draft-punct payload hr=" + std::to_wstring(static_cast<long>(hr)) + L" next=" + next);
     if (SUCCEEDED(hr))
-        (void)SendAiTranslateDraftText(next);
+    {
+        const bool synced = SendAiTranslateDraftText(next);
+        _AiDraftTrace(L"ai-draft-punct sync sent=" + std::to_wstring(synced) + L" next=" + next);
+    }
     return hr;
 }
 

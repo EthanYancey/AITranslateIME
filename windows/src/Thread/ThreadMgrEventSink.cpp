@@ -359,6 +359,7 @@ void CMetasequoiaIME::_HandleFocusedContextStackChange(_In_opt_ ITfContext *chan
     // The pending smart-punctuation action was armed for the old top context;
     // the edit session that would consume it is about to be invalidated too.
     _ClearSmartPunctuationAction();
+    _AiDraftTrace(L"top context changed word=" + GlobalIme::word_for_creating_word);
     MarkNamedpipeSessionDirtyForOwner(this, LocalResetText::Discard);
     const UINT resetToken = _focus.LocalResetToken();
     _RequestLocalSessionReset(resetContext, resetToken);
