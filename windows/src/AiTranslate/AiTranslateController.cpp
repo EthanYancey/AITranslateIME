@@ -813,18 +813,16 @@ void CMetasequoiaIME::_RequestAiTranslateApply(const std::string &translationUtf
 bool CMetasequoiaIME::_AiTranslateOnKeyDown(WPARAM wParam, LPARAM lParam)
 {
     const auto eraseDraftBackspace = [&]() {
+        _backspaceHoldArmed = true;
         auto *session = new (std::nothrow) CAiDraftEraseEditSession(this, _pContext);
-        bool erased = false;
         if (session)
         {
             HRESULT result = E_FAIL;
             const HRESULT requested =
-                _pContext->RequestEditSession(_tfClientId, session, TF_ES_SYNC | TF_ES_READWRITE, &result);
-            erased = SUCCEEDED(requested) && result == S_OK;
+                _pContext->RequestEditSession(_tfClientId, session, TF_ES_ASYNCDONTCARE | TF_ES_READWRITE, &result);
+            (void)requested;
             session->Release();
         }
-        if (erased)
-            _backspaceHoldArmed = true;
         return true;
     };
     if (!_aiFlow.IsActive())
