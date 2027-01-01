@@ -40,6 +40,8 @@ def main():
     sys.stdout.reconfigure(encoding='utf-8')
     parser = argparse.ArgumentParser()
     parser.add_argument('--host', choices=('edit', 'edge'), default=os.environ.get('AITRANSLATE_SMOKE_HOST', 'edit'))
+    parser.add_argument('--case', choices=('nihao-down', 'ceshi-first'),
+                        default=os.environ.get('AITRANSLATE_SMOKE_CASE', 'nihao-down'))
     args = parser.parse_args()
     sys.path.insert(0, str(REPO / 'tests' / 'app'))
     sys.path.insert(0, str(REPO / 'scripts'))
@@ -50,7 +52,8 @@ def main():
     spec.loader.exec_module(test_apps)
     test_apps.ime = ime
 
-    report = {'ok': False, 'host': args.host, 'error': None, 'steps': [], 'mock_requests': [], 'snapshots': {}}
+    report = {'ok': False, 'host': args.host, 'case': args.case, 'error': None, 'steps': [], 'mock_requests': [],
+              'snapshots': {}}
     work = None
     method = None
     host = None
@@ -160,27 +163,34 @@ def main():
             raise RuntimeError('测试窗口没有加载 AITranslateIME：' + json.dumps(snapshot(), ensure_ascii=False))
         host.clear()
 
-        host.keys('nihao')
-        state, ready = wait_state(lambda now: now.get('raw') == 'nihao' and len(now.get('candidates', [])) >= 2, 4.0)
+        input_text = 'ceshi' if args.case == 'ceshi-first' else 'nihao'
+        required_candidate = '测试' if args.case == 'ceshi-first' else None
+        host.keys(input_text)
+        state, ready = wait_state(
+            lambda now: now.get('raw') == input_text and len(now.get('candidates', [])) >= 2 and
+            (required_candidate is None or any(item.get('text') == required_candidate
+                                               for item in now.get('candidates', []))), 4.0)
         candidates = [item.get('text', '') for item in state.get('candidates', [])]
         chinese = [word for word in candidates if re.search(r'[\u4e00-\u9fff]', word)]
-        if not step('candidate-list', ready and len(chinese) >= 1, f'raw={state.get("raw")!r}, candidates={candidates[:6]}'):
+        if not step('candidate-list', ready and len(chinese) >= 1,
+                    f'raw={state.get("raw")!r}, candidates={candidates[:6]}'):
             raise RuntimeError('候选列表没有出现汉字候选')
 
-        host.keys('<down>')
-        _, moved = wait_state(lambda now: now.get('selected') == 1, 2.0)
-        state_down = ime.state()
-        highlighted = state_down.get('candidates', [{}])[state_down.get('selected', 0)].get('text', '')
-        if not step('highlight-move', moved and highlighted != candidates[0],
-                     f'selected={state_down.get("selected")}, highlighted={highlighted!r}'):
-            raise RuntimeError('方向键没有移动候选高亮')
+        if args.case == 'nihao-down':
+            host.keys('<down>')
+            _, moved = wait_state(lambda now: now.get('selected') == 1, 2.0)
+            state_down = ime.state()
+            highlighted = state_down.get('candidates', [{}])[state_down.get('selected', 0)].get('text', '')
+            if not step('highlight-move', moved and highlighted != candidates[0],
+                         f'selected={state_down.get("selected")}, highlighted={highlighted!r}'):
+                raise RuntimeError('方向键没有移动候选高亮')
 
         host.keys('<enter>')
         # TSF must stage the highlighted Chinese candidate, not commit raw pinyin.
         time.sleep(0.7)
         after_pick = snapshot()
         report['snapshots']['after-candidate-enter'] = after_pick
-        no_raw = after_pick['text'] != 'nihao'
+        no_raw = after_pick['text'] != input_text
         if not step('candidate-enter', no_raw, f'text after first Enter={after_pick["text"]!r}', after_pick):
             raise RuntimeError('第一次回车把原始拼音提交进了宿主')
 
@@ -197,17 +207,22 @@ def main():
         if not step('translation-request', request_ok, f'mock requests={len(server.requests)}'):
             raise RuntimeError('语种下拉打开后没有向配置的端点发出翻译请求')
 
-        host.keys('<down>')
-        time.sleep(0.1)
-        host.keys('<enter>')
-        applied = test_apps.wait_until(lambda: host.read() == 'Bonjour', 10.0, 0.1)
+        if args.case == 'ceshi-first':
+            expected_target = 'Hello'
+            host.keys('<enter>')
+        else:
+            expected_target = 'Bonjour'
+            host.keys('<down>')
+            time.sleep(0.1)
+            host.keys('<enter>')
+        applied = test_apps.wait_until(lambda: host.read() == expected_target, 10.0, 0.1)
         applied_state = snapshot()
         report['snapshots']['after-confirm'] = applied_state
         if not step('confirm-translation', applied, f'text after confirm={applied_state["text"]!r}', applied_state):
-            raise RuntimeError('确认 French 后文本框没有得到 Bonjour')
+            raise RuntimeError(f'确认目标语言后文本框没有得到 {expected_target}')
 
         host.keys('<enter>')
-        newline = test_apps.wait_until(lambda: host.read() == 'Bonjour\n', 3.0, 0.05)
+        newline = test_apps.wait_until(lambda: host.read() == f'{expected_target}\n', 3.0, 0.05)
         final_state = snapshot()
         report['snapshots']['after-final-enter'] = final_state
         step('host-enter', newline, f'text after final Enter={final_state["text"]!r}', final_state)

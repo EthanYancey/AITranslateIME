@@ -24,6 +24,14 @@ on:
         options:
           - edge
           - edit
+      smoke_case:
+        description: Input scenario (nihao-down or ceshi-first)
+        required: true
+        default: 'nihao-down'
+        type: choice
+        options:
+          - nihao-down
+          - ceshi-first
       trust_certificate:
         description: Import detached certificate first (only for legacy installers built before auto-trust)
         required: false
@@ -102,6 +110,7 @@ jobs:
         env:
           AITRANSLATE_SMOKE_REPORT: ${{ runner.temp }}/aitranslate-smoke-report.json
           AITRANSLATE_SMOKE_HOST: ${{ inputs.smoke_host }}
+          AITRANSLATE_SMOKE_CASE: ${{ inputs.smoke_case }}
         run: |
           python tests/app/ai_smoke.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
