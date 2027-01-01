@@ -409,6 +409,22 @@ class CAiDraftCancelEditSession final : public CEditSessionBase
     std::wstring _source;
 };
 
+class CAiDraftEraseEditSession final : public CEditSessionBase
+{
+  public:
+    CAiDraftEraseEditSession(CMetasequoiaIME *service, ITfContext *context) : CEditSessionBase(service, context)
+    {
+    }
+
+    STDMETHODIMP DoEditSession(TfEditCookie ec) override
+    {
+        const auto scope = _pTextService->_EnterEditSession();
+        if (!_pTextService->_IsAiDraftCompositionCurrent())
+            return S_FALSE;
+        return _pTextService->_HandleAiDraftBackspace(ec, _pContext);
+    }
+};
+
 bool CMetasequoiaIME::_IsAiDraftCompositionCurrent(const std::wstring *source) const
 {
     if (!SupportsAiTranslationDraft() || !_pCompositionProcessorEngine || !_pContext ||
@@ -666,11 +682,12 @@ bool CMetasequoiaIME::_AiTranslateOnTestKeyDown(WPARAM wParam, LPARAM lParam)
     if (!_aiFlow.IsActive())
     {
         const AiTranslate::FlowKey idleKey = FlowKeyFor(wParam);
-        if ((idleKey != AiTranslate::FlowKey::Enter && idleKey != AiTranslate::FlowKey::Escape) || HasFlowModifiers() ||
-            !_IsAiDraftCompositionCurrent())
+        if ((idleKey != AiTranslate::FlowKey::Enter && idleKey != AiTranslate::FlowKey::Escape &&
+             static_cast<UINT>(wParam) != VK_BACK) ||
+            HasFlowModifiers() || !_IsAiDraftCompositionCurrent())
             return false;
         const HostSettings::AiTranslationSettings configured = HostSettings::AiTranslation();
-        return configured.enabled && SupportsAiTranslationDraft();
+        return configured.enabled && SupportsAiTranslationDraftEdit();
     }
     const AiTranslate::FlowKey key = FlowKeyFor(wParam);
     const bool modifiers = HasFlowModifiers();
@@ -795,12 +812,31 @@ void CMetasequoiaIME::_RequestAiTranslateApply(const std::string &translationUtf
 
 bool CMetasequoiaIME::_AiTranslateOnKeyDown(WPARAM wParam, LPARAM lParam)
 {
+    const auto eraseDraftBackspace = [&]() {
+        auto *session = new (std::nothrow) CAiDraftEraseEditSession(this, _pContext);
+        bool erased = false;
+        if (session)
+        {
+            HRESULT result = E_FAIL;
+            const HRESULT requested =
+                _pContext->RequestEditSession(_tfClientId, session, TF_ES_SYNC | TF_ES_READWRITE, &result);
+            erased = SUCCEEDED(requested) && result == S_OK;
+            session->Release();
+        }
+        if (erased)
+            _backspaceHoldArmed = true;
+        return true;
+    };
     if (!_aiFlow.IsActive())
     {
         const AiTranslate::FlowKey idleKey = FlowKeyFor(wParam);
-        if ((idleKey != AiTranslate::FlowKey::Enter && idleKey != AiTranslate::FlowKey::Escape) || HasFlowModifiers() ||
-            !_IsAiDraftCompositionCurrent() || !HostSettings::AiTranslation().enabled || !SupportsAiTranslationDraft())
+        if ((idleKey != AiTranslate::FlowKey::Enter && idleKey != AiTranslate::FlowKey::Escape &&
+             static_cast<UINT>(wParam) != VK_BACK) ||
+            HasFlowModifiers() || !_IsAiDraftCompositionCurrent() || !HostSettings::AiTranslation().enabled ||
+            !SupportsAiTranslationDraftEdit())
             return false;
+        if (static_cast<UINT>(wParam) == VK_BACK)
+            return eraseDraftBackspace();
         if ((lParam & (1LL << 30)) != 0)
             return true;
         if (idleKey == AiTranslate::FlowKey::Escape)
@@ -853,6 +889,8 @@ bool CMetasequoiaIME::_AiTranslateOnKeyDown(WPARAM wParam, LPARAM lParam)
         break;
     case AiTranslate::FlowAction::CancelSelection:
         _CancelAiTranslateSelection(true);
+        if (static_cast<UINT>(wParam) == VK_BACK && !HasFlowModifiers() && _IsAiDraftEditable())
+            return eraseDraftBackspace();
         break;
     case AiTranslate::FlowAction::Consume:
         _aiPickerStatus = _aiFlow.State() == AiTranslate::FlowState::Applying ? L"正在等待译文…" : _aiPickerStatus;
