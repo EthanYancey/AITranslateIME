@@ -2,11 +2,11 @@
 
 AITranslateIME 是以开源输入法水杉（msime-windows）为基座的 Windows 10 / 11 实时翻译输入法。它保留水杉原有的拼音、双拼、五笔、注音、日语、词库、皮肤与本地优先能力，并在其上增加“输入原文 -> 选目标语言 -> 用译文替换选区”的连续输入流程。
 
-> **当前版本：v0.9.2。** 选中的中文先保留为 Server 草稿与 TSF 未提交预编辑，候选浏览沿用原水杉路径；草稿完成后的下一颗裸回车打开多语言下拉，确认后只向宿主提交最终译文，下一次回车交还宿主。v0.9.2 安装器自动信任随包构建证书，全新 Windows 只运行安装器即可；不再需要手工导入证书或运行 PowerShell。设计见 [Windows 接入说明](docs/development/ai-translate-integration.md)，下载与验收步骤见 [v0.9.2 发布说明](docs/releases/v0.9.2.md)。
+> **当前版本：v0.9.3。** 选中的中文先保留为 Server 草稿与 TSF 未提交预编辑，候选浏览沿用原水杉路径；草稿中可输入标点、用 Backspace 删除并继续输入下一段；草稿完成后的下一颗裸回车打开多语言下拉，每个目标语言行显示实际译文或加载动画，确认后只向宿主提交最终译文，下一次回车交还宿主。安装器自动信任随包构建证书，全新 Windows 只运行安装器即可；不再需要手工导入证书或运行 PowerShell。设计见 [Windows 接入说明](docs/development/ai-translate-integration.md)，下载与验收步骤见 [v0.9.3 发布说明](docs/releases/v0.9.3.md)。
 
 ## 跨平台进度
 
-- **Windows v0.9.2**：当前仓库，TSF 草稿与多语种下拉已发布；本版修复安装器证书自动信任，干净安装闭环已在 Edge/Chromium 通过。
+- **Windows v0.9.3**：当前仓库，TSF 草稿与多语种下拉已发布；本版修复草稿标点/Backspace 与逐语言译文加载进度，真实 Edge/Chromium 16/16 通过。macOS 同步修复已合入主分支。
 - **macOS v0.9.0**：独立仓库 [AITranslateIME-MacOS](https://github.com/EthanYancey/AITranslateIME-MacOS)，已对齐草稿、多语种下拉、AI 翻译设置与 Dota 2 行业词表能力，并在 macOS 本机 TextEdit 完成实机闭环验收。共享契约与宿主差异见 [跨平台对齐说明](docs/development/cross-platform-parity.md)。
 
 ## 基座与声明
@@ -20,7 +20,7 @@ AITranslateIME 是以开源输入法水杉（msime-windows）为基座的 Window
 
 Free code signing provided by [SignPath.io](https://signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
 
-- **Status:** The SignPath Foundation application for this public GPL-3.0 fork was submitted on 2027-01-01; SignPath acknowledged receipt the same day and will review it within the next few business days. Releases up to v0.9.2 use the development-build self-signed certificate path; releases will be marked as SignPath-signed only after the SignPath project is approved and configured.
+- **Status:** The SignPath Foundation application for this public GPL-3.0 fork was submitted on 2027-01-01; SignPath acknowledged receipt the same day and will review it within the next few business days. Releases up to v0.9.3 use the development-build self-signed certificate path; releases will be marked as SignPath-signed only after the SignPath project is approved and configured.
 - **Authors / committers / reviewers:** [EthanYancey](https://github.com/EthanYancey).
 - **Release manager / SignPath approver:** [EthanYancey](https://github.com/EthanYancey), the sole repository owner and approver.
 - **Privacy policy:** [PRIVACY.md](PRIVACY.md).
