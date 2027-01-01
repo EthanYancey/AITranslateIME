@@ -282,6 +282,7 @@ int main()
                                                     Type::CancelComposition,
                                                     Type::InsertVoiceText,
                                                     Type::HostSettingsSnapshot,
+                                                    Type::AiTranslationResult,
                                                     23,
                                                     45};
     for (std::uint32_t type = 0; type <= Type::MaxKnown; ++type)

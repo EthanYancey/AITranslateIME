@@ -74,6 +74,14 @@ constexpr bool IsPinyinCommitKey(uint32_t keycode, uint32_t modifiers_down)
     return keycode == 0x0D && (modifiers_down & kKeyModifierMask) == kModifierShift;
 }
 
+// AITranslateIME：AI 草稿开启且当前有候选时，候选态裸回车选高亮候选，
+// 不得落进上游普通回车的“清掉/无回复”路径。Shift+Enter 等其他组合保持原义。
+constexpr bool IsAiDraftCandidateEnter(uint32_t keycode, uint32_t modifiers_down, bool ai_draft_enabled,
+                                       bool has_candidates)
+{
+    return ai_draft_enabled && has_candidates && keycode == 0x0D && (modifiers_down & kKeyModifierMask) == 0;
+}
+
 inline std::string EnteredPinyinText(const std::string &raw, std::string quanpin, bool convert_shuangpin)
 {
     if (!convert_shuangpin || quanpin.empty())

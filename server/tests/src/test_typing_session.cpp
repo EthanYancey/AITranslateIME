@@ -1,4 +1,6 @@
+#include "config/ime_config.h"
 #include "config/bool_config_items.h"
+#include "engine/contracts/creating_word_payload.h"
 #include "engine/contracts/ipc_negotiation.h"
 #include "engine/contracts/multilingual_input.h"
 #include "engine/contracts/paging_helpcode.h"
@@ -67,6 +69,7 @@ struct Recorded
 };
 
 Recorded g_recorded;
+bool g_ai_translation_draft_negotiated = false;
 
 class RecordingReplyOutlet final : public typing::ReplyOutlet
 {
@@ -552,6 +555,28 @@ class CloudSwitch
 
 std::function<void()> g_before_next_online_query;
 
+class AiDraftSwitch
+{
+  public:
+    explicit AiDraftSwitch(bool on)
+        : was_enabled_(GetConfiguredAiTranslate().enabled), was_negotiated_(g_ai_translation_draft_negotiated)
+    {
+        REQUIRE(SetConfiguredAiTranslateBool("enabled", on));
+        g_ai_translation_draft_negotiated = on;
+    }
+    ~AiDraftSwitch()
+    {
+        (void)SetConfiguredAiTranslateBool("enabled", was_enabled_);
+        g_ai_translation_draft_negotiated = was_negotiated_;
+    }
+    AiDraftSwitch(const AiDraftSwitch &) = delete;
+    AiDraftSwitch &operator=(const AiDraftSwitch &) = delete;
+
+  private:
+    bool was_enabled_ = false;
+    bool was_negotiated_ = false;
+};
+
 class InterruptibleSession final : public EngineInputSession
 {
   public:
@@ -569,7 +594,7 @@ constexpr std::chrono::milliseconds kAmpleForAnUnblockedCancel{200};
 
 bool ClientNegotiatedAiTranslationDraft(uint64_t)
 {
-    return false;
+    return g_ai_translation_draft_negotiated;
 }
 
 typing::Outlets &SessionOutlets()
@@ -1014,6 +1039,32 @@ TEST_CASE(typing_enter_and_backspace_end_the_composition)
     REQUIRE_EQ(raw(), std::string("n"));
     Press(111, VK_BACK, L'\b');
     REQUIRE(raw().empty() && composition.raw_input_with_cases.empty());
+}
+
+TEST_CASE(typing_ai_draft_enter_selects_highlighted_candidate_instead_of_raw_pinyin)
+{
+    const Typing typing;
+    const AiDraftSwitch ai(true);
+    Type(150, "nihao");
+    FanyNamedPipe::PrepareCandidateList(150, kEpoch);
+    const auto &ui = typing::Session().candidate_list().ui;
+    REQUIRE(ui.page_words.size() >= 2);
+    const std::wstring first = string_to_wstring(ui.page_words[0]);
+    Press(150, VK_DOWN, 0);
+    REQUIRE_EQ(ui.selected_index_in_page, 1);
+    const std::wstring expected = string_to_wstring(ui.page_words[1]);
+    REQUIRE(expected != first);
+    REQUIRE(expected != L"nihao");
+
+    // Before the fix, bare VK_RETURN fell through to the engine and produced no reply,
+    // so TSF timed out and left the raw pinyin composition on screen.
+    const Reply reply = PressForReply(150, VK_RETURN, L'\r');
+    REQUIRE_EQ(reply.type, static_cast<UINT>(Global::DataFromServerMsgType::CompositionRestored));
+    FanyImeCreatingWord::Payload payload;
+    REQUIRE(FanyImeCreatingWord::Parse(reply.text, payload));
+    REQUIRE(payload.remaining_raw.empty());
+    REQUIRE(payload.word == expected);
+    REQUIRE(Raw().empty());
 }
 
 TEST_CASE(typing_escape_during_word_creation_keeps_or_drops_the_picked_word)

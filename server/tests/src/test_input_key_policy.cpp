@@ -45,6 +45,18 @@ TEST_CASE(pinyin_commit_requires_shift_enter)
     REQUIRE(!FanyImeIpc::IsPinyinCommitKey('A', 1));
 }
 
+TEST_CASE(ai_draft_candidate_enter_is_selection_only_for_bare_enabled_candidates)
+{
+    using FanyImeIpc::IsAiDraftCandidateEnter;
+    REQUIRE(IsAiDraftCandidateEnter(0x0D, 0, true, true));
+    REQUIRE(IsAiDraftCandidateEnter(0x0D, FanyImeIpc::kModifierUiLess, true, true));
+    REQUIRE(!IsAiDraftCandidateEnter(0x0D, 0, false, true));
+    REQUIRE(!IsAiDraftCandidateEnter(0x0D, 0, true, false));
+    REQUIRE(!IsAiDraftCandidateEnter(0x0D, FanyImeIpc::kModifierShift, true, true));
+    REQUIRE(!IsAiDraftCandidateEnter(0x0D, FanyImeIpc::kModifierControl, true, true));
+    REQUIRE(!IsAiDraftCandidateEnter('A', 0, true, true));
+}
+
 TEST_CASE(pinyin_commit_converts_shuangpin_and_preserves_raw_fallback)
 {
     using FanyImeIpc::EnteredPinyinText;

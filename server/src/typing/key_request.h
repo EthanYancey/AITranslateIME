@@ -26,6 +26,9 @@ struct ClientCapabilities
     bool caret_state_indicator = false;
     bool verbatim_candidate = false;
     bool ascii_punctuation = false;
+    // AI 翻译草稿启用且客户端已协商草稿能力：候选态裸回车是选高亮候选，
+    // 不是上游的原始拼音回车。由 BeginKey 每次按键读取当前配置与协商结果。
+    bool ai_translation_draft = false;
 };
 
 struct KeySettings

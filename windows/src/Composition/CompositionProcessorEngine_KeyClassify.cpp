@@ -839,8 +839,9 @@ BOOL CCompositionProcessorEngine::IsVirtualKeyNeed( //
                     // A translation-draft Server answers this Enter with the
                     // staged Chinese composition, so it must be read from the
                     // candidate reply path instead of committing raw locally.
-                    pKeyState->Function = SupportsAiTranslationDraft() ? FUNCTION_FINALIZE_CANDIDATELIST
-                                                                       : FUNCTION_FINALIZE_CANDIDATELISTForVKReturn;
+                    pKeyState->Function = (SupportsAiTranslationDraft() && HostSettings::AiTranslation().enabled)
+                                              ? FUNCTION_FINALIZE_CANDIDATELIST
+                                              : FUNCTION_FINALIZE_CANDIDATELISTForVKReturn;
                 }
                 return TRUE;
             case VK_ESCAPE:

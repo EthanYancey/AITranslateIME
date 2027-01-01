@@ -972,7 +972,7 @@ bool CMetasequoiaIME::_ClassifyDeferredKeyDown(_In_ ITfContext *pContext, WPARAM
         case VK_SPACE:
             return setKeyState(CATEGORY_CANDIDATE, FUNCTION_CONVERT);
         case VK_RETURN:
-            return candidateKey || SupportsAiTranslationDraft()
+            return (candidateKey || (SupportsAiTranslationDraft() && HostSettings::AiTranslation().enabled))
                        ? setKeyState(CATEGORY_CANDIDATE, FUNCTION_FINALIZE_CANDIDATELIST)
                        : setKeyState(CATEGORY_CANDIDATE, FUNCTION_FINALIZE_CANDIDATELISTForVKReturn);
         case VK_ESCAPE:

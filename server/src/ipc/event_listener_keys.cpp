@@ -33,6 +33,9 @@ typing::ClientCapabilities ReadClientCapabilities(uint64_t client_id)
     client.composition_restore = reply.ClientNegotiatedCompositionRestore(client_id);
     client.caret_state_indicator = reply.ClientNegotiatedCaretStateIndicator(client_id);
     client.verbatim_candidate = reply.ClientNegotiatedVerbatimCandidate(client_id);
+    // Keep the config check here (not in key_rules) so a settings change takes effect on the next key and
+    // old clients without the draft capability keep upstream Enter behavior.
+    client.ai_translation_draft = GetConfiguredAiTranslate().enabled && ClientNegotiatedAiTranslationDraft(client_id);
     // The requester's punctuation compartment (bit 0 of its StatusSnapshot). With
     // Chinese punctuation off, Japanese marks stay ASCII as in Chinese mode.
     // Character width is applied by the TSF when it commits the text, after the
