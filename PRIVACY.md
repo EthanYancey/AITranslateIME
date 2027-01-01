@@ -1,8 +1,16 @@
 # Privacy
 
-Metasequoia IME for Windows converts keystrokes, composition text and candidates locally, using the shared C++ engine and the SQLite dictionaries installed under `%LOCALAPPDATA%\metasequoiaime\`. Local conversion never contacts the network. This document describes the optional online features that do, exactly what each one sends, and how to turn each one off.
+AITranslateIME (based on Metasequoia IME for Windows) converts keystrokes, composition text and candidates locally, using the shared C++ engine and the SQLite dictionaries installed under `%LOCALAPPDATA%\metasequoiaime\`. Local conversion never contacts the network. This document describes the optional online features that do, exactly what each one sends, and how to turn each one off.
 
 Every claim below is checkable against this repository. Where a default matters, the file and key that set it are named.
+
+## AITranslateIME real-time translation
+
+**Real-time translation is disabled by default.** It is controlled by `[ai_translate] enabled`, which ships as `false` in `installer/default_config/config.default.toml`. The feature is implemented in `server/src/ai_translate/` and `windows/src/AiTranslate/`.
+
+When the user enables it, types source text and explicitly presses the bare Enter that opens the target-language picker, AITranslateIME sends that source text (UTF-8, at most 8 KiB) and the identifiers of the requested target languages to the OpenAI-compatible endpoint the user configured in 设置 → AI 翻译 (`ai_translate.endpoint`, model, optional API key). If the source contains a term from the bundled Dota 2 glossary, the matching glossary term is included in the prompt so the translation keeps the community name. No translation request is sent before the picker is opened, and no request is sent while the total switch is off. The configured provider's privacy terms apply to that request; the default provider is DeepSeek (`https://api.deepseek.com/chat/completions`) and can be changed to OpenAI, a local Ollama service or a custom endpoint.
+
+The translation API key is stored locally under `[ai_translate] api_key` with Windows DPAPI protection for the current user and is never returned to the settings UI. Password/PIN fields are excluded. The local post-trained translation model is a disabled interface placeholder in this release: it is not downloaded, loaded or executed, and sends nothing. There is no analytics or telemetry for translation.
 
 ## Network features
 
@@ -36,7 +44,7 @@ Turning the switch off stops new recordings; existing counters are kept until th
 
 Settings live in `%LOCALAPPDATA%\metasequoiaime\config.toml`. Learned word frequencies and user-created words are stored in `%LOCALAPPDATA%\metasequoiaime\msime_user.db`. Diagnostic logs are written to `%LOCALAPPDATA%\metasequoiaime\logs\` and record process lifecycle and error conditions, not typed content: a key press appears only as its category (letter, digit, punctuation) or the name of a function key such as Space or Backspace. If you turn on the DR Dict linkage (off by default), the highlighted word in English candidate mode is passed to the DR Dict application on this computer as you move through the list. Clipboard history is disabled by default (`clipboard_history = false`); when enabled it records copied text locally and is cleared as soon as it is switched off.
 
-**API tokens are stored in plain text in `config.toml`.** This differs from the other platforms — macOS and iOS use the Keychain, and Linux uses the desktop Secret Service — and it means anything able to read that file can read the tokens. Use provider tokens scoped to this purpose, and treat the file as a secret when backing up or syncing the profile directory.
+**API tokens are stored locally.** Credential values written through the config layer (including `[ai_translate] api_key`) are protected with Windows DPAPI for the current user before being written to `config.toml`. They are decrypted only by the input method process for that Windows account. Treat the profile directory and `config.toml` as sensitive, and use provider tokens scoped to this purpose.
 
 All of these files sit in the current user's profile and are protected only by that account's permissions.
 
@@ -48,4 +56,4 @@ An interactive uninstall asks whether to delete the user data as well and defaul
 
 Metasequoia IME does not sell or share personal data, and installing or using it does not create an account. If a future release adds another network-backed feature, this notice must be updated before that feature ships.
 
-Security or privacy concerns should be reported privately as described in the organisation [SECURITY.md](https://github.com/metasequoiaime/.github/blob/main/SECURITY.md).
+Security or privacy concerns should be reported privately at <https://github.com/EthanYancey/AITranslateIME/security/advisories/new>.

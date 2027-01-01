@@ -160,7 +160,9 @@ jobs:
     name: Load the release product lock
     needs: prepare
     if: ${{ needs.prepare.outputs.should_publish == 'true' }}
-    runs-on: depot-ubuntu-24.04
+    # The fork has no Depot runner pool; SignPath's OSS plan also requires every
+    # pre-signing job to run on GitHub-hosted infrastructure.
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
     outputs:
       dictionary_tag: ${{ steps.lock.outputs.dictionary_tag }}
@@ -820,7 +822,7 @@ jobs:
       #
       # No event condition: the enclosing job already only runs when a release is being published, and gating this on workflow_dispatch limited the notification to the repair path -- the one branch of this workflow that almost never runs. Every release from the normal push path published in silence, MSIME-Web received no dispatch at all, and the site waited for a cron that GitHub delivers roughly seven times a day rather than the forty-eight the schedule asks for. 0.8.0 reached msime.app a day late that way.
       - name: Refresh the download manifest on msime.app
-        if: ${{ !inputs.test_signing }}
+        if: ${{ !inputs.test_signing && github.repository == 'metasequoiaime/MSIME-Windows' }}
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN }}

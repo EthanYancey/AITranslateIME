@@ -1,56 +1,99 @@
 # Code signing policy
 
-Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
+Free code signing provided by [SignPath.io](https://signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
 
-**Current status.** The SignPath Foundation open source program has accepted this project (SignPath project `msime-windows`), and no release has been signed through SignPath yet. Releases up to and including v0.9.3 were built on a maintainer's machine and signed there with the project's Certum Open Source Developer certificate (`CN=Open Source Developer LU FAN`) through SimplySign, using `installer/package-simplysign.ps1`. From now on, releases signed with the SignPath Foundation certificate will be built and signed only by the CI process described below, never on a local machine.
+## Current status
+
+AITranslateIME is a GPL-3.0 fork of [metasequoiaime/msime-windows](https://github.com/metasequoiaime/msime-windows).
+The repository is public and the SignPath integration in `.github/workflows/release.yml` is prepared, but a separate
+SignPath Foundation subscription for this fork must be approved and configured before the first SignPath-signed
+release. Releases up to and including v0.9.2 were built with the repository's development-build self-signed
+certificate path; they are test builds, not SignPath Foundation-signed production builds.
+
+Once SignPath credentials are configured, production releases are signed only by the GitHub Actions workflow
+on GitHub-hosted runners. No private signing key is stored in this repository or on a contributor machine.
 
 ## What gets signed
 
-Only the project's own binaries, built from source in this repository:
+Only binaries built from this repository's own source code:
 
-- the Server (`MetasequoiaImeServer.exe`) and the helper executables shipped with it;
+- the Server (`MetasequoiaImeServer.exe`) and helper executables shipped with it;
 - the TSF text service DLLs (`MetasequoiaImeTsf.dll`, x64 and Win32);
 - the installer `MetasequoiaIME_Setup_v<version>.exe`.
 
-Third-party binaries, such as the libraries vcpkg builds for the Server, are shipped as their upstream built them and are never submitted for signing. The exact list is in [`scripts/ci/signpath-files.ps1`](../scripts/ci/signpath-files.ps1), and the matching SignPath artifact configurations are in [`installer/signpath/`](../installer/signpath/).
+Third-party libraries built by vcpkg for the Server are shipped as their upstream builders produced them and are
+never submitted to SignPath. The exact submitted file list is in
+[`scripts/ci/signpath-files.ps1`](../scripts/ci/signpath-files.ps1); the SignPath artifact configurations are the
+files under [`installer/signpath/`](../installer/signpath/).
 
 ## Source repository
 
-<https://github.com/metasequoiaime/MSIME-Windows>, licensed under GPL-3.0. The default branch is `develop`; `main` is the release branch.
+- Repository: <https://github.com/EthanYancey/AITranslateIME>
+- License: GPL-3.0 ([`LICENSE`](../LICENSE)); third-party notices are in
+  [`THIRD_PARTY_NOTICES.txt`](../THIRD_PARTY_NOTICES.txt)
+- Default and release branch: `main`
+- Upstream base: <https://github.com/metasequoiaime/msime-windows> (GPL-3.0)
+
+The AITranslateIME additions are original changes layered on the upstream input method: real-time translation
+via the user's configured cloud endpoint, the AI translation settings page, and the Dota 2 industry glossary.
+AITranslateIME uses the term “Code signing policy” on its home page and in release notes as required by SignPath
+Foundation.
 
 ## Team roles
 
-| Role | Members | What the role may do |
+| Role | Member | Responsibility |
 | --- | --- | --- |
-| Committers and reviewers | [fanlusky](https://github.com/fanlusky), [houko](https://github.com/houko), [jsfaint](https://github.com/jsfaint), [linyanm](https://github.com/linyanm), [Neptrue-Lin](https://github.com/Neptrue-Lin) | Push branches and merge pull requests into `develop` |
-| Release managers | [fanlusky](https://github.com/fanlusky), [houko](https://github.com/houko) | Promote `develop` to `main`, which is what releases a signed build |
-| Approvers | [houko](https://github.com/houko) | Approve signing requests in SignPath |
+| Author / committer / reviewer | [EthanYancey](https://github.com/EthanYancey) | Owns the repository, reviews changes and maintains release-critical files |
+| Release manager / SignPath approver | [EthanYancey](https://github.com/EthanYancey) | Creates draft releases and approves release-signing requests in SignPath |
+| Repository owner | [EthanYancey](https://github.com/EthanYancey), [GitHub profile](https://github.com/EthanYancey) | Owns the release-critical paths in [`.github/CODEOWNERS`](../.github/CODEOWNERS) |
 
-Approvers are the people configured as approvers of the `release-signing` policy in SignPath. Release managers are the members of the `@metasequoiaime/maintainers` team, which owns the release-critical paths in [`.github/CODEOWNERS`](../.github/CODEOWNERS): the workflows, `installer/`, `scripts/`, `product-lock.json` and `version.txt`. The organization account `metasequoiaime-dev` is used only by the release automation and is not a person; it holds no role above. How roles are granted is described in the organization's [GOVERNANCE.md](https://github.com/metasequoiaime/.github/blob/main/GOVERNANCE.md).
-
-Contributors without write access can still propose changes through pull requests. Their changes are reviewed and merged by a committer before they can reach a release.
-
-## Test signing review
-
-The Release workflow has a manual `test_signing` dispatch mode. It builds the selected commit on GitHub-hosted runners, validates the SignPath `test-signing` policy and certificate, submits the payload and installer through the same reviewed artifact configurations as a release, and stores the signed installer only as a workflow artifact. It does not create or publish a GitHub Release. The run summary records both SignPath request URLs for review.
-
-The test certificate is imported only into the ephemeral runner for signature verification; it is never committed or published as a secret.
-
-## Build and release process
-
-This is the process every SignPath-signed release goes through.
-
-1. Every change lands in `develop` through a pull request. Direct pushes and force pushes to `develop` and `main` are blocked by a branch ruleset, and the pull request must pass the required CI checks (Windows x64 and Win32 builds, Server, Engine, GUI framework, sanitizers, skins, product inputs, package contents, workflow validation and dependency review). Repository admins can bypass the ruleset only when merging a pull request, not by pushing directly. CodeQL scans the default branch daily.
-2. An approver promotes `develop` to `main`. Feature branches cannot target `main` directly.
-3. The [release workflow](../.github/workflows/release.yml) runs in GitHub Actions: release-please opens and tests the release pull request, merges it, creates a draft release, then builds every component from source at that commit. When the release is signed through SignPath (the repository variable `WINDOWS_SIGNING_PROVIDER` is `signpath`), every job that leads up to a signing request runs on a GitHub-hosted runner; none runs on a machine the project controls. Only a release signed with the project's own certificate is built on the project's self-hosted release runner, and such a release does not carry the SignPath Foundation certificate.
-4. The workflow refuses to build a commit that is not in the history of `main`, submits the payload binaries and then the installer to SignPath as two signing requests, each of which an approver must approve, attaches a [build provenance attestation](https://docs.github.com/actions/security-for-github-actions/using-artifact-attestations) to the installer, and publishes the release with the installer's SHA256.
-
-Dictionaries are not built in CI. They are downloaded from the release pinned in [`product-lock.json`](../product-lock.json) and verified against the SHA256 recorded there. See [product-release.md](development/product-release.md) for the full release design.
+AITranslateIME is currently a single-maintainer project. The repository owner is the only person authorized to
+approve a SignPath signing request for the `release-signing` policy. All maintainers must use multi-factor
+authentication for both GitHub and SignPath.
 
 ## Privacy policy
 
-Some features of the program send data over the network, and cloud candidates are on by default. What each feature sends, its default, and how to turn it off are documented in [PRIVACY.md](../PRIVACY.md).
+The privacy policy is [`PRIVACY.md`](../PRIVACY.md). In particular, AITranslateIME real-time translation is off
+by default, only sends the selected source text to the OpenAI-compatible endpoint configured by the user after the
+user explicitly opens the language picker, and includes no telemetry. Local post-trained translation is a disabled
+placeholder and sends nothing.
+
+## Test signing review
+
+The Release workflow has a manual `test_signing` dispatch mode. It builds the selected commit on GitHub-hosted
+runners, validates the SignPath `test-signing` policy and its pinned test certificate, submits the payload and
+installer through the same artifact configurations as production, and stores the signed installer as a workflow
+artifact only. It does not create or publish a GitHub Release. The test certificate is used only on the ephemeral
+runner for verification and is never committed or published as a secret.
+
+## Build and release process
+
+1. Changes land on `main` after the repository's CI checks pass: Windows x64 and Win32 TSF builds, Server, Engine,
+   UI framework, sanitizers, package contents, workflow validation and structural checks.
+2. A release commit updates `version.txt` and the release notes. The repository owner creates a draft GitHub Release
+   pinned to the full commit SHA.
+3. The owner dispatches the Release workflow on `main` with the draft tag. Every job that leads to a signing request
+   runs on GitHub-hosted runners; no signing job runs on a machine controlled by the maintainer.
+4. The workflow verifies that the target commit is on `main`, builds every component from source, and submits two
+   signing requests to SignPath: `payload` for the project binaries and `installer` for the Inno Setup installer.
+   Each request requires the owner's approval in SignPath.
+5. After SignPath returns the signed files, the workflow verifies every signature, compiles and submits the installer,
+   attaches a build provenance attestation, and publishes the GitHub Release with the installer checksum.
+6. Dictionaries and model inputs are downloaded from the releases pinned in `product-lock.json` and verified against
+   their recorded hashes. They are not signed binaries.
+
+Required repository configuration after SignPath approves the fork (see
+[`docs/development/signpath-release.md`](development/signpath-release.md)):
+
+- Variables: `WINDOWS_SIGNING_PROVIDER=signpath`, `SIGNPATH_ORGANIZATION_ID`, `SIGNPATH_PROJECT_SLUG`,
+  `SIGNPATH_SIGNING_POLICY_SLUG`.
+- Secret: `SIGNPATH_TOKEN`.
+
+Until those credentials exist, the fork's public v0.9.2 release remains the self-signed development-build package and
+is not represented as a SignPath Foundation-signed build.
 
 ## Reporting a problem
 
-To report a signed binary that you believe was not built by this process, or any other security issue, see the organization's [security policy](https://github.com/metasequoiaime/.github/blob/main/SECURITY.md).
+To report a signed binary that you believe was not built by this process, or another security/privacy issue, open a
+private report at <https://github.com/EthanYancey/AITranslateIME/security/advisories/new>. You can also report a
+suspected misuse of a SignPath Foundation certificate to <support@signpath.io> with a concise report and evidence.

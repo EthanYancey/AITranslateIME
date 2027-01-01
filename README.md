@@ -16,6 +16,16 @@ AITranslateIME 是以开源输入法水杉（msime-windows）为基座的 Window
 
 上游水杉输入法及本项目均遵循 GPL-3.0，见 [LICENSE](LICENSE) 与 [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt)。`README.upstream.md`、`README.upstream.en.md` 与 `docs/development/upstream-collaboration-rules.md` 保留上游原文，便于核对来源与义务；产品行为以本仓库 [SPEC.md](SPEC.md) 为准。
 
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
+
+- **Status:** SignPath Foundation production signing is being integrated for this public GPL-3.0 fork. Releases up to v0.9.2 use the development-build self-signed certificate path; releases will be marked as SignPath-signed only after the SignPath project is approved and configured.
+- **Authors / committers / reviewers:** [EthanYancey](https://github.com/EthanYancey).
+- **Release manager / SignPath approver:** [EthanYancey](https://github.com/EthanYancey), the sole repository owner and approver.
+- **Privacy policy:** [PRIVACY.md](PRIVACY.md).
+- **Full policy and signed-file list:** [docs/code-signing-policy.md](docs/code-signing-policy.md).
+
 ## 目标体验
 
 - **保留默认输入能力。** 实时翻译关闭时，水杉原有输入、候选、翻页、上屏和快捷键行为不变。
