@@ -1,0 +1,98 @@
+name: Windows IME smoke
+
+# Minimal real-TSF loop: install the released Windows build, drive a Win32 Edit
+# window with SendInput, use a local mock OpenAI endpoint, and verify the
+# candidate -> draft -> language picker -> translated commit -> host Enter flow.
+on:
+  workflow_dispatch:
+    inputs:
+      installer_version:
+        description: Release version to install (for example 0.9.1)
+        required: true
+        default: '0.9.1'
+        type: string
+      installer_run_id:
+        description: Optional Dev build run id to use instead of the Release installer
+        required: false
+        default: ''
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  windows-ime-smoke:
+    name: Windows TSF Edit smoke
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out smoke harness
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Acquire installer
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INSTALLER_VERSION: ${{ inputs.installer_version }}
+          INSTALLER_RUN_ID: ${{ inputs.installer_run_id }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dir = Join-Path $env:RUNNER_TEMP 'aitranslate-installer'
+          New-Item -ItemType Directory -Force $dir | Out-Null
+          if ($env:INSTALLER_RUN_ID) {
+            gh run download $env:INSTALLER_RUN_ID -R $env:GITHUB_REPOSITORY -n dev-installer -D $dir
+          } else {
+            $zipName = "AITranslateIME_v$($env:INSTALLER_VERSION)_Windows_x64_Release.zip"
+            gh release download "v$($env:INSTALLER_VERSION)" -R $env:GITHUB_REPOSITORY -p $zipName -D $dir
+            Expand-Archive -LiteralPath (Join-Path $dir $zipName) -DestinationPath $dir -Force
+          }
+          $installer = Get-ChildItem -LiteralPath $dir -Recurse -Filter "MetasequoiaIME_Setup_v$($env:INSTALLER_VERSION).exe" | Select-Object -First 1
+          $certificate = Get-ChildItem -LiteralPath $dir -Recurse -Filter 'dev-build.cer' | Select-Object -First 1
+          $trust = Get-ChildItem -LiteralPath $dir -Recurse -Filter 'import-dev-trust.ps1' | Select-Object -First 1
+          if (-not $installer -or -not $certificate -or -not $trust) {
+            Get-ChildItem -LiteralPath $dir -Recurse | Format-Table FullName, Length
+            throw 'Installer artifact is incomplete'
+          }
+          "INSTALLER_EXE=$($installer.FullName)" >> $env:GITHUB_ENV
+          "INSTALLER_CER=$($certificate.FullName)" >> $env:GITHUB_ENV
+          "INSTALLER_TRUST=$($trust.FullName)" >> $env:GITHUB_ENV
+
+      - name: Trust build certificate
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          & $env:INSTALLER_TRUST -CertificatePath $env:INSTALLER_CER
+          if ($LASTEXITCODE -ne 0) { throw "Certificate import failed: $LASTEXITCODE" }
+
+      - name: Install AITranslateIME
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $process = Start-Process -FilePath $env:INSTALLER_EXE -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait -PassThru
+          if ($process.ExitCode -ne 0) { throw "Installer exited with $($process.ExitCode)" }
+          Start-Sleep -Seconds 2
+          $installed = Get-ItemProperty 'HKLM:\SOFTWARE\Metasequoia\MetasequoiaIME'
+          $installed | Format-List | Out-String | Write-Host
+          if (-not (Test-Path -LiteralPath $installed.ServerPath)) { throw "Server not installed: $($installed.ServerPath)" }
+          if (-not (Test-Path -LiteralPath (Join-Path $installed.DataDir 'config.toml'))) { throw "Config not installed under $($installed.DataDir)" }
+
+      - name: Run real TSF Edit smoke
+        shell: pwsh
+        env:
+          AITRANSLATE_SMOKE_REPORT: ${{ runner.temp }}/aitranslate-smoke-report.json
+        run: |
+          python tests/app/ai_smoke.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Upload smoke report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-ime-smoke-report
+          path: ${{ runner.temp }}/aitranslate-smoke-report.json
+          if-no-files-found: warn
+          retention-days: 7
+
