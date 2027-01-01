@@ -25,5 +25,5 @@ EnvoyIME 的 Windows 与 macOS 仓库共享同一份产品交互契约，各自�
 
 ## 当前验收状态
 
-- Windows：v0.9.2 起安装器自动信任随包证书，不再需要手工 PowerShell；v0.9.3 修复草稿标点/Backspace 并让语种下拉逐语言显示译文与加载动画，真实 Edge/Chromium TSF 闭环 16/16 通过，见 [v0.9.3 发布说明](../releases/v0.9.3.md)。macOS 已在 `EnvoyIME-MacOS` 主分支同步逐语言译文行与 pulse 动画，并通过本地会话/面板测试；Windows 11 真机与 Dota 2 人工验收仍需单独记录，自动化结果不替代游戏内验收。
+- Windows：v0.9.2 起安装器自动信任随包证书，不再需要手工 PowerShell；v0.9.3 修复草稿标点/Backspace 并让语种下拉逐语言显示译文与加载动画，真实 Edge/Chromium TSF 闭环 16/16 通过；v0.9.4 为 EnvoyIME 品牌构建（仓库与安装器显示名统一更名），见 [v0.9.4 发布说明](../releases/v0.9.4.md)。macOS 已在 `EnvoyIME-MacOS` 主分支同步逐语言译文行与 pulse 动画，并通过本地会话/面板测试；Windows 11 真机与 Dota 2 人工验收仍需单独记录，自动化结果不替代游戏内验收。
 - macOS：v0.9.0 已在 macOS 本机完成真实输入法注册与 TextEdit 闭环验收，详见 macOS 仓库 [实现与验收记录](https://github.com/EthanYancey/EnvoyIME-MacOS/blob/main/docs/EnvoyIME-MacOS.md)。
