@@ -354,6 +354,9 @@ jobs:
         env:
           DEV_CERT_PATH: ${{ runner.temp }}/dev-build.cer
         run: ./sign-dev-build.ps1
+      - name: Embed the signing certificate for automatic trust
+        shell: pwsh
+        run: Copy-Item -LiteralPath '${{ runner.temp }}/dev-build.cer' -Destination 'installer/dev-build.cer' -Force
       - name: Install the Chinese language file for Inno Setup
         shell: pwsh
         run: ./scripts/ci/install-inno-language.ps1
@@ -362,7 +365,7 @@ jobs:
         working-directory: installer
         env:
           TARGET_VERSION: ${{ steps.version.outputs.display }}
-        run: pwsh -File ./Compile-Installer.ps1 -TargetVersion $env:TARGET_VERSION
+        run: pwsh -File ./Compile-Installer.ps1 -TargetVersion $env:TARGET_VERSION -AutoTrustDevCertificate
       - name: Sign the installer
         shell: pwsh
         working-directory: installer

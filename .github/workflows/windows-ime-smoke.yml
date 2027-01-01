@@ -24,6 +24,11 @@ on:
         options:
           - edge
           - edit
+      trust_certificate:
+        description: Import detached certificate first (only for legacy installers built before auto-trust)
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -69,6 +74,7 @@ jobs:
           "INSTALLER_TRUST=$($trust.FullName)" >> $env:GITHUB_ENV
 
       - name: Trust build certificate
+        if: ${{ inputs.trust_certificate }}
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'

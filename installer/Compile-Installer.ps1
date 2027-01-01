@@ -3,6 +3,8 @@ param(
     [string]$IsccPath,
     [string]$IssPath = (Join-Path $PSScriptRoot 'msime_setup.iss'),
     [switch]$Light,
+    # 仅 dev-build 的官方测试包使用：把随包证书嵌入安装器并在安装时自动导入受信任存储。
+    [switch]$AutoTrustDevCertificate,
     # 安装包版本，通过 ISCC /D 传入；缺省时用 msime_setup.iss 里的默认值（0.0.1）。
     [string]$TargetVersion
 )
@@ -116,6 +118,14 @@ $isccArgs = @()
 if ($Light) {
     $isccArgs += '/DLightPackage=1'
     Write-Host '轻量模式：安装包不含词库，输出文件名带 _light。'
+}
+if ($AutoTrustDevCertificate) {
+    $certificate = Join-Path $PSScriptRoot 'dev-build.cer'
+    if (-not (Test-Path -LiteralPath $certificate -PathType Leaf)) {
+        throw "自动信任证书模式缺少 $certificate"
+    }
+    $isccArgs += '/DAutoTrustDevCertificate=1'
+    Write-Host '安装器将自动导入随包 dev-build 证书（无需用户手工运行 PowerShell）。'
 }
 $isccArgs += "/DMyAppVersion=$appVersion"
 $isccArgs += "/DMyVersionInfo=$versionInfo"

@@ -171,6 +171,11 @@ Source: "{#MySourceRoot}\bundled_skins\*"; \
     Flags: ignoreversion recursesubdirs createallsubdirs uninsneveruninstall
 Source: "{#MySourceRoot}\bundled_skins.manifest"; Flags: dontcopy
 
+#ifdef AutoTrustDevCertificate
+; dev-build 官方测试包专用：安装时把本次构建的证书自动导入受信任存储，用户只运行安装器。
+Source: "{#MySourceRoot}\dev-build.cer"; DestDir: "{tmp}"; Flags: dontcopy
+#endif
+
 #ifdef LightPackage
 ; 轻量包只覆盖设置窗口的图片资源，不带词库/辅助码/出厂配置。
 Source: "{#MySourceRoot}\app_data\assets\settings\*"; \
@@ -1933,6 +1938,38 @@ begin
   end;
 end;
 
+#ifdef AutoTrustDevCertificate
+{ 导入随包的本次构建证书。失败时在安装前中止，避免出现“装完却因证书不受信任而没有候选窗”。 }
+function TrustDevBuildCertificate: Boolean;
+var
+  CertPath: String;
+  ErrorCode: Integer;
+begin
+  Result := False;
+  ExtractTemporaryFile('dev-build.cer');
+  CertPath := ExpandConstant('{tmp}\dev-build.cer');
+  if not FileExists(CertPath) then
+  begin
+    Log('embedded dev-build.cer was not extracted');
+    exit;
+  end;
+  if (not Exec(ExpandConstant('{sys}\certutil.exe'), '-addstore -f Root "' + CertPath + '"', '',
+      SW_HIDE, ewWaitUntilTerminated, ErrorCode)) or (ErrorCode <> 0) then
+  begin
+    Log('certutil Root import failed, exit code ' + IntToStr(ErrorCode));
+    exit;
+  end;
+  if (not Exec(ExpandConstant('{sys}\certutil.exe'), '-addstore -f TrustedPublisher "' + CertPath + '"', '',
+      SW_HIDE, ewWaitUntilTerminated, ErrorCode)) or (ErrorCode <> 0) then
+  begin
+    Log('certutil TrustedPublisher import failed, exit code ' + IntToStr(ErrorCode));
+    exit;
+  end;
+  Log('embedded dev-build certificate trusted for Root and TrustedPublisher');
+  Result := True;
+end;
+#endif
+
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
   DataDirProblem: String;
@@ -1940,6 +1977,13 @@ var
   FailedPath: String;
 #endif
 begin
+#ifdef AutoTrustDevCertificate
+  if not TrustDevBuildCertificate then
+  begin
+    Result := '无法导入安装包内置的代码签名证书，安装已中止。请确认系统 certutil.exe 可用后重试。';
+    exit;
+  end;
+#endif
   { 静默安装不会走向导页，/DATADIR= 传进来的值在这里才第一次被检查，
     有别的文件时同样改用子目录。向导里选的值已经换过一次，这里再换是空操作。}
   DataDirValue := AdoptableDataDir(GetDataDir(''));
