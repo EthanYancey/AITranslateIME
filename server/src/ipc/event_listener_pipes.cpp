@@ -229,6 +229,7 @@ bool IsKnownMainPipeEvent(UINT event_type)
     case FanyImePipeEventType::VoiceInsertReceipt:
     case FanyImePipeEventType::AiTranslateRequest:
     case FanyImePipeEventType::AiTranslateDraftCommitted:
+    case FanyImePipeEventType::AiTranslateDraftText:
         return true;
     default:
         return false;
