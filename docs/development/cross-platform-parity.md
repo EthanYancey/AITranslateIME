@@ -25,5 +25,5 @@ AITranslateIME 的 Windows 与 macOS 仓库共享同一份产品交互契约，�
 
 ## 当前验收状态
 
-- Windows：v0.9.0 构建 53034337325 通过；用户实机反馈 v0.9.0 仍存在只显示拼音的问题，需补充本机日志、版本与最小复现后定位，不能以自动化结果代替真机验收。
+- Windows：v0.9.1 对照 macOS 已验证链路，修复 v0.9.0 候选态裸回车未映射到 Server 高亮候选提交、以及 AI 关闭时 TSF 仍改走候选回复路径的问题；Windows x64/Win32、Server 与自动化结果见 [v0.9.1 发布说明](../releases/v0.9.1.md)。Windows 11 记事本、Chromium 与 Dota 2 实机人工验收仍需用户执行，自动化结果不记作实机 PASS。
 - macOS：v0.9.0 已在 macOS 本机完成真实输入法注册与 TextEdit 闭环验收，详见 macOS 仓库 [实现与验收记录](https://github.com/EthanYancey/AITranslateIME-MacOS/blob/main/docs/AITRANSLATEIME-MACOS.md)。
