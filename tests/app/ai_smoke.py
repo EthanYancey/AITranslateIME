@@ -13,6 +13,7 @@ import sys
 import tempfile
 import threading
 import time
+import argparse
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
 REPORT_PATH = pathlib.Path(os.environ.get(
@@ -37,6 +38,9 @@ def main():
         print('ai_smoke.py 只能在 Windows 上运行')
         return 2
     sys.stdout.reconfigure(encoding='utf-8')
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--host', choices=('edit', 'edge'), default=os.environ.get('AITRANSLATE_SMOKE_HOST', 'edit'))
+    args = parser.parse_args()
     sys.path.insert(0, str(REPO / 'tests' / 'app'))
     sys.path.insert(0, str(REPO / 'scripts'))
     import ime  # noqa: E402
@@ -46,7 +50,7 @@ def main():
     spec.loader.exec_module(test_apps)
     test_apps.ime = ime
 
-    report = {'ok': False, 'error': None, 'steps': [], 'mock_requests': [], 'snapshots': {}}
+    report = {'ok': False, 'host': args.host, 'error': None, 'steps': [], 'mock_requests': [], 'snapshots': {}}
     work = None
     method = None
     host = None
@@ -144,7 +148,7 @@ def main():
             'ai_translate.api_key': 'sk-local-smoke',
             'ai_translate.json_mode': 'off',
         })
-        host = test_apps.Edit(work)
+        host = test_apps.Edge(work) if args.host == 'edge' else test_apps.Edit(work)
         host.start()
         host.focus()
         time.sleep(0.5)

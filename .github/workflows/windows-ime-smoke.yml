@@ -16,6 +16,14 @@ on:
         required: false
         default: ''
         type: string
+      smoke_host:
+        description: Real host window to drive (edit or edge)
+        required: true
+        default: 'edge'
+        type: choice
+        options:
+          - edge
+          - edit
 
 permissions:
   contents: read
@@ -82,6 +90,7 @@ jobs:
         shell: pwsh
         env:
           AITRANSLATE_SMOKE_REPORT: ${{ runner.temp }}/aitranslate-smoke-report.json
+          AITRANSLATE_SMOKE_HOST: ${{ inputs.smoke_host }}
         run: |
           python tests/app/ai_smoke.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
