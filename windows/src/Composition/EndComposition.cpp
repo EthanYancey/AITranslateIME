@@ -155,6 +155,7 @@ void CMetasequoiaIME::_PlaceKeptTextCaret(TfEditCookie ec, _In_ ITfContext *pCon
 
 void CMetasequoiaIME::_HandleKeepTypedTextAndEndComposition(TfEditCookie ec, _In_ ITfContext *pContext)
 {
+    _AiDraftTrace(L"keep typed text and end composition word=" + GlobalIme::word_for_creating_word);
     const KeptTextCaret caret = _CaptureKeptTextCaret(ec, pContext);
     if (GlobalSettings::getTsfPreeditStyle() == GlobalSettings::TsfPreeditStyle::Empty &&
         !(_focus.LocalResetWaitsForQueuedSessions() && _inlinePreview == InlinePreview::Spelling))

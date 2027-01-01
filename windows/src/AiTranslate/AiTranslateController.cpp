@@ -421,7 +421,10 @@ class CAiDraftEraseEditSession final : public CEditSessionBase
         const auto scope = _pTextService->_EnterEditSession();
         if (!_pTextService->_IsAiDraftCompositionCurrent())
             return S_FALSE;
-        return _pTextService->_HandleAiDraftBackspace(ec, _pContext);
+        const HRESULT hr = _pTextService->_HandleAiDraftBackspace(ec, _pContext);
+        _pTextService->_AiDraftTrace(L"erase edit session hr=" + std::to_wstring(static_cast<long>(hr)) + L" word=" +
+                                     GlobalIme::word_for_creating_word);
+        return hr;
     }
 };
 
