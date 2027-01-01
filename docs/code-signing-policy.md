@@ -6,8 +6,9 @@ Free code signing provided by [SignPath.io](https://signpath.io/), certificate b
 
 AITranslateIME is a GPL-3.0 fork of [metasequoiaime/msime-windows](https://github.com/metasequoiaime/msime-windows).
 The repository is public and the SignPath integration in `.github/workflows/release.yml` is prepared. The SignPath
-Foundation application for this fork was submitted on 2027-01-01; a separate SignPath Foundation subscription must
-still be approved and configured before the first SignPath-signed release. Releases up to and including v0.9.2 were
+Foundation application for this fork was submitted on 2027-01-01 and SignPath acknowledged receipt the same day;
+review and onboarding are pending. A separate SignPath Foundation subscription must still be approved and configured
+before the first SignPath-signed release. Releases up to and including v0.9.2 were
 built with the repository's development-build self-signed certificate path; they are test builds, not SignPath
 Foundation-signed production builds.
 
