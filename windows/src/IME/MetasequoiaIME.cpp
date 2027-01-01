@@ -491,8 +491,6 @@ void CMetasequoiaIME::_DrainPoppedContexts(bool releaseState)
 
 void CMetasequoiaIME::_ReleaseStateOfPoppedContext(_In_ ITfContext *popped)
 {
-    _AiDraftTrace(L"release popped context word=" + GlobalIme::word_for_creating_word + L" resetPending=" +
-                  std::to_wstring(_focus.IsLocalResetPending()));
     const bool resetLost = _localResetEditSessionQueued && _IsSameComObject(popped, _queuedLocalResetContext);
     const bool compositionLost = _focus.IsLocalResetPending() && _IsComposing() && _IsSameComObject(popped, _pContext);
     const bool keyLost = _hasDeferredKeyInFlight && _IsSameComObject(popped, _deferredKeyInFlight.context);
