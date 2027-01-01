@@ -1049,10 +1049,10 @@ TEST_CASE(typing_ai_draft_enter_selects_highlighted_candidate_instead_of_raw_pin
     FanyNamedPipe::PrepareCandidateList(150, kEpoch);
     const auto &ui = typing::Session().candidate_list().ui;
     REQUIRE(ui.page_words.size() >= 2);
-    const std::wstring first = string_to_wstring(ui.page_words[0]);
+    const std::wstring first = ui.page_words[0];
     Press(150, VK_DOWN, 0);
     REQUIRE_EQ(ui.selected_index_in_page, 1);
-    const std::wstring expected = string_to_wstring(ui.page_words[1]);
+    const std::wstring expected = ui.page_words[1];
     REQUIRE(expected != first);
     REQUIRE(expected != L"nihao");
 
