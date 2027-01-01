@@ -112,6 +112,23 @@ def main():
         print(('PASS ' if ok else 'FAIL ') + name + ': ' + detail, flush=True)
         return bool(ok)
 
+    def wait_state(predicate, timeout=4.0, quiet=0.25):
+        """Headless runner may never advance painted_generation; wait on Server state instead."""
+        end = time.monotonic() + timeout
+        last, since = None, time.monotonic()
+        while True:
+            try:
+                now = ime.state()
+            except ime.Blocked:
+                now = None
+            if now != last:
+                last, since = now, time.monotonic()
+            if now is not None and predicate(now) and time.monotonic() - since >= quiet:
+                return now, True
+            if time.monotonic() >= end:
+                return now or {}, False
+            time.sleep(0.05)
+
     try:
         server = MockTranslation()
         work = pathlib.Path(tempfile.mkdtemp(prefix=test_apps.WORK_PREFIX + 'ai-'))
@@ -134,20 +151,20 @@ def main():
 
         # Prove the harness is attached to the installed IME before testing AI.
         host.keys('a')
-        connected, _ = ime.settled(lambda now: now.get('raw') == 'a', 5.0)
+        _, connected = wait_state(lambda now: now.get('raw') == 'a', 5.0)
         if not connected:
             raise RuntimeError('测试窗口没有加载 AITranslateIME：' + json.dumps(snapshot(), ensure_ascii=False))
         host.clear()
 
         host.keys('nihao')
-        state, ready = ime.settled(lambda now: now.get('raw') == 'nihao' and len(now.get('candidates', [])) >= 2, 4.0)
+        state, ready = wait_state(lambda now: now.get('raw') == 'nihao' and len(now.get('candidates', [])) >= 2, 4.0)
         candidates = [item.get('text', '') for item in state.get('candidates', [])]
         chinese = [word for word in candidates if re.search(r'[\u4e00-\u9fff]', word)]
         if not step('candidate-list', ready and len(chinese) >= 1, f'raw={state.get("raw")!r}, candidates={candidates[:6]}'):
             raise RuntimeError('候选列表没有出现汉字候选')
 
         host.keys('<down>')
-        moved, _ = ime.settled(lambda now: now.get('selected') == 1, 2.0)
+        _, moved = wait_state(lambda now: now.get('selected') == 1, 2.0)
         state_down = ime.state()
         highlighted = state_down.get('candidates', [{}])[state_down.get('selected', 0)].get('text', '')
         if not step('highlight-move', moved and highlighted != candidates[0],
