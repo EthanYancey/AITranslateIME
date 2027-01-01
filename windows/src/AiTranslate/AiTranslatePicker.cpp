@@ -112,6 +112,7 @@ void CAiTranslatePicker::Show(HINSTANCE instance, const std::vector<std::wstring
     PlaceNearCaret(width, height);
     if (_pending)
         StartAnimation();
+    RefreshAccessibleText();
     InvalidateRect(_window, nullptr, TRUE);
     UpdateWindow(_window);
 }
@@ -127,7 +128,10 @@ void CAiTranslatePicker::Update(std::size_t selected, const std::wstring &status
         StopAnimation();
     }
     if (_window && IsWindow(_window))
+    {
+        RefreshAccessibleText();
         InvalidateRect(_window, nullptr, TRUE);
+    }
 }
 
 void CAiTranslatePicker::SetPending()
@@ -159,6 +163,7 @@ void CAiTranslatePicker::StartAnimation()
         return;
     if (_timer == 0)
         _timer = SetTimer(_window, kAnimationTimer, kAnimationIntervalMs, nullptr);
+    RefreshAccessibleText();
 }
 
 void CAiTranslatePicker::StopAnimation()
@@ -166,6 +171,30 @@ void CAiTranslatePicker::StopAnimation()
     if (_timer != 0 && _window && IsWindow(_window))
         KillTimer(_window, kAnimationTimer);
     _timer = 0;
+    RefreshAccessibleText();
+}
+
+void CAiTranslatePicker::RefreshAccessibleText()
+{
+    if (!_window || !IsWindow(_window))
+        return;
+    std::wstring summary = _status.empty() ? L"选择翻译目标语言" : _status;
+    for (std::size_t i = 0; i < _items.size(); ++i)
+    {
+        summary += L"\n" + _items[i] + L": ";
+        if (i < _translations.size() && !_translations[i].empty())
+            summary += _translations[i];
+        else if (_pending)
+        {
+            summary += L"译文生成中";
+            const unsigned dots = _frame % 4;
+            summary.append(dots, L'·');
+            summary.append(3 - dots, L' ');
+        }
+        else
+            summary += _error ? L"翻译失败" : L"等待译文…";
+    }
+    SetWindowTextW(_window, summary.c_str());
 }
 
 void CAiTranslatePicker::Hide()
@@ -339,13 +368,14 @@ LRESULT CALLBACK CAiTranslatePicker::WindowProc(HWND window, UINT message, WPARA
         if (self->_pending && self->Visible())
         {
             ++self->_frame;
+            self->RefreshAccessibleText();
             InvalidateRect(window, nullptr, FALSE);
         }
         return 0;
     }
     if (message == WM_NCDESTROY && self)
     {
-        self->StopAnimation();
+        self->_timer = 0;
         self->_window = nullptr;
         SetWindowLongPtrW(window, GWLP_USERDATA, 0);
     }

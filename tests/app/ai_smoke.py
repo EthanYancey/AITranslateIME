@@ -14,6 +14,7 @@ import tempfile
 import threading
 import time
 import argparse
+import ctypes
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
 REPORT_PATH = pathlib.Path(os.environ.get(
@@ -74,6 +75,9 @@ def main():
                     except Exception:
                         payload = {}
                     outer.requests.append(payload)
+                    delay_ms = float(os.environ.get('AITRANSLATE_SMOKE_MOCK_DELAY_MS', '0') or '0')
+                    if delay_ms > 0:
+                        time.sleep(delay_ms / 1000.0)
                     content = json.dumps({'translations': TRANSLATIONS}, ensure_ascii=False)
                     response = json.dumps({'choices': [{'message': {'role': 'assistant', 'content': content}}]},
                                           ensure_ascii=False).encode('utf-8')
@@ -94,6 +98,19 @@ def main():
             self.httpd.shutdown()
             self.httpd.server_close()
 
+    def picker_title():
+        if host is None:
+            return ''
+        try:
+            picker = ime.user32.FindWindowW('MetasequoiaAiTranslatePicker', None)
+            if not picker or not ime.user32.IsWindowVisible(picker):
+                return ''
+            buffer = ctypes.create_unicode_buffer(2048)
+            ime.user32.GetWindowTextW(picker, buffer, len(buffer))
+            return buffer.value
+        except Exception:
+            return ''
+
     def snapshot():
         data = {'text': None, 'state': None, 'picker_visible': False, 'mock_requests': len(server.requests)
                 if server is not None else 0}
@@ -111,6 +128,7 @@ def main():
                 data['picker_visible'] = bool(picker and ime.user32.IsWindowVisible(picker))
             except Exception:
                 pass
+            data['picker_title'] = picker_title()
         return data
 
     def step(name, ok, detail, data=None):
@@ -223,6 +241,22 @@ def main():
         report['mock_requests'] = server.requests
         if not step('translation-request', request_ok, f'mock requests={len(server.requests)}'):
             raise RuntimeError('语种下拉打开后没有向配置的端点发出翻译请求')
+
+        delay_ms = float(os.environ.get('AITRANSLATE_SMOKE_MOCK_DELAY_MS', '0') or '0')
+        if delay_ms > 0:
+            pending = test_apps.wait_until(lambda: '译文生成中' in picker_title(), 1.5, 0.02)
+            titles = []
+            for _ in range(8):
+                titles.append(picker_title())
+                time.sleep(0.06)
+            animated = pending and len({title for title in titles if '译文生成中' in title}) >= 2
+            step('picker-pending-animation', animated,
+                 f'pending={pending}, distinct_titles={len(set(titles))}, sample={titles[0]!r}')
+        expected_picker_text = list(TRANSLATIONS.values())
+        translations_shown = test_apps.wait_until(
+            lambda: all(text in picker_title() for text in expected_picker_text), 5.0, 0.05)
+        final_title = picker_title()
+        step('picker-translations', translations_shown, f'picker title={final_title!r}', snapshot())
 
         if args.case in ('ceshi-first', 'ceshi-edit'):
             expected_target = 'Hello'

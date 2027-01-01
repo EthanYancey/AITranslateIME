@@ -28,6 +28,7 @@ class CAiTranslatePicker
     void PlaceNearCaret(int width, int height) const;
     void StartAnimation();
     void StopAnimation();
+    void RefreshAccessibleText();
 
     HWND _window = nullptr;
     std::vector<std::wstring> _items;
