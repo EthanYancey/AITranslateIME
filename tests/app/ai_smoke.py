@@ -40,7 +40,10 @@ def main():
     sys.path.insert(0, str(REPO / 'tests' / 'app'))
     sys.path.insert(0, str(REPO / 'scripts'))
     import ime  # noqa: E402
-    import test_apps  # noqa: E402
+    import importlib.util
+    spec = importlib.util.spec_from_file_location('test_apps', REPO / 'scripts' / 'test-apps.py')
+    test_apps = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(test_apps)
     test_apps.ime = ime
 
     report = {'ok': False, 'error': None, 'steps': [], 'mock_requests': [], 'snapshots': {}}
