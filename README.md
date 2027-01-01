@@ -4,6 +4,11 @@ AITranslateIME 是以开源输入法水杉（msime-windows）为基座的 Window
 
 > **当前版本：v0.9.0。** 选中的中文先保留为 Server 草稿与 TSF 未提交预编辑，候选浏览沿用原水杉路径；草稿完成后的下一颗裸回车打开多语言下拉，确认后只向宿主提交最终译文，下一次回车交还宿主。设计见 [Windows 接入说明](docs/development/ai-translate-integration.md)，下载与验收步骤见 [v0.9.0 发布说明](docs/releases/v0.9.0.md)。
 
+## 跨平台进度
+
+- **Windows v0.9.0**：当前仓库，TSF 草稿与多语种下拉已发布。
+- **macOS v0.9.0**：独立仓库 [AITranslateIME-MacOS](https://github.com/EthanYancey/AITranslateIME-MacOS)，已对齐草稿、多语种下拉、AI 翻译设置与 Dota 2 行业词表能力，并在 macOS 本机 TextEdit 完成实机闭环验收。共享契约与宿主差异见 [跨平台对齐说明](docs/development/cross-platform-parity.md)。
+
 ## 基座与声明
 
 1. 本项目基座为上游的水杉输入法 [msime-windows](https://github.com/metasequoiaime/msime-windows)。原 README 见 [README.upstream.md](README.upstream.md)。英文原版见 [README.upstream.en.md](README.upstream.en.md)。

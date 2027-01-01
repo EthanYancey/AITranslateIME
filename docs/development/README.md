@@ -10,3 +10,4 @@
 | [product-release.md](product-release.md) | 产品版本组合、发版链条与签名 |
 | [upstream-collaboration-rules.md](upstream-collaboration-rules.md) | 上游水杉仓库的原始协作、组件边界与实测规则（保留原文） |
 | [ai-translate-integration.md](ai-translate-integration.md) | 实时翻译从纯核心到 TSF/Server 的待接入落点与必测场景 |
+| [cross-platform-parity.md](cross-platform-parity.md) | Windows 与 macOS 两仓的共享产品契约、宿主差异与验收状态 |
