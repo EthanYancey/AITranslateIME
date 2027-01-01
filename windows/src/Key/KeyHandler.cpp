@@ -1295,6 +1295,10 @@ HRESULT CMetasequoiaIME::_HandleApplyCompositionRestore(TfEditCookie ec, _In_ IT
 
 HRESULT CMetasequoiaIME::_HandleCompositionBackspace(TfEditCookie ec, _In_ ITfContext *pContext, uint64_t requestId)
 {
+    _AiDraftTrace(
+        L"backspace handler composing=" + std::to_wstring(_IsComposing() != FALSE) + L" vkey=" +
+        std::to_wstring(_pCompositionProcessorEngine ? _pCompositionProcessorEngine->GetVirtualKeyLength() : 0) +
+        L" word=" + GlobalIme::word_for_creating_word + L" editable=" + std::to_wstring(_IsAiDraftEditable()));
     HRESULT workerResult = S_OK;
     ITfRange *pRangeComposition = nullptr;
     TF_SELECTION tfSelection;
@@ -1734,6 +1738,12 @@ HRESULT CMetasequoiaIME::_HandleCompositionPunctuation(TfEditCookie ec, _In_ ITf
                                                        bool prefetchedVerbatim)
 {
     HRESULT hr = S_OK;
+
+    _AiDraftTrace(
+        L"punctuation handler composing=" + std::to_wstring(_IsComposing() != FALSE) + L" vkey=" +
+        std::to_wstring(_pCompositionProcessorEngine ? _pCompositionProcessorEngine->GetVirtualKeyLength() : 0) +
+        L" word=" + GlobalIme::word_for_creating_word + L" editable=" + std::to_wstring(_IsAiDraftEditable()) +
+        L" code=" + std::to_wstring(code) + L" wch=" + std::to_wstring(wch));
 
     if (!prefetchedVerbatim && _IsAiDraftEditable())
         return _HandleAiDraftPunctuation(ec, pContext, code, wch);

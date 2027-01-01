@@ -113,6 +113,7 @@ jobs:
           AITRANSLATE_SMOKE_HOST: ${{ inputs.smoke_host }}
           AITRANSLATE_SMOKE_CASE: ${{ inputs.smoke_case }}
           AITRANSLATE_SMOKE_MOCK_DELAY_MS: '1500'
+          AITRANSLATE_DRAFT_TRACE: ${{ runner.temp }}/aitranslate-draft-trace.log
         run: |
           python tests/app/ai_smoke.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -125,6 +126,7 @@ jobs:
           path: |
             ${{ runner.temp }}/aitranslate-smoke-report.json
             ${{ runner.temp }}/aitranslate-install.log
+            ${{ runner.temp }}/aitranslate-draft-trace.log
           if-no-files-found: warn
           retention-days: 7
 

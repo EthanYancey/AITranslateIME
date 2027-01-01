@@ -305,6 +305,7 @@ class CMetasequoiaIME : public ITfTextInputProcessorEx,
     bool _BeginAiDraftTranslationFlow();
     bool _IsAiDraftCompositionCurrent(const std::wstring *source = nullptr) const;
     bool _IsAiDraftEditable() const;
+    void _AiDraftTrace(const std::wstring &message) const;
     HRESULT _HandleAiDraftBackspace(TfEditCookie ec, _In_ ITfContext *pContext);
     HRESULT _HandleAiDraftPunctuation(TfEditCookie ec, _In_ ITfContext *pContext, UINT code, WCHAR wch);
 

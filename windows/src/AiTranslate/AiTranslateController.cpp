@@ -427,9 +427,28 @@ bool CMetasequoiaIME::_IsAiDraftEditable() const
     return SupportsAiTranslationDraftEdit() && HostSettings::AiTranslation().enabled && _IsAiDraftCompositionCurrent();
 }
 
+void CMetasequoiaIME::_AiDraftTrace(const std::wstring &message) const
+{
+    wchar_t path[1024] = {};
+    const DWORD length = GetEnvironmentVariableW(L"AITRANSLATE_DRAFT_TRACE", path, 1024);
+    if (length == 0 || length >= 1024)
+        return;
+    std::string utf8;
+    if (!WideToUtf8(message + L"\n", utf8))
+        return;
+    const HANDLE file = CreateFileW(path, FILE_APPEND_DATA, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_ALWAYS,
+                                    FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (file == INVALID_HANDLE_VALUE)
+        return;
+    DWORD written = 0;
+    (void)WriteFile(file, utf8.data(), static_cast<DWORD>(utf8.size()), &written, nullptr);
+    CloseHandle(file);
+}
+
 HRESULT CMetasequoiaIME::_HandleAiDraftBackspace(TfEditCookie ec, _In_ ITfContext *pContext)
 {
     const std::wstring draft = GlobalIme::word_for_creating_word;
+    _AiDraftTrace(L"ai-draft-backspace enter draft=" + draft);
     if (draft.empty())
         return S_OK;
     std::size_t keep = draft.size() - 1;
@@ -437,6 +456,7 @@ HRESULT CMetasequoiaIME::_HandleAiDraftBackspace(TfEditCookie ec, _In_ ITfContex
         draft[keep - 1] <= 0xDBFF)
         --keep;
     const std::wstring next = draft.substr(0, keep);
+    _AiDraftTrace(L"ai-draft-backspace next=" + next);
     if (next.empty())
     {
         const HRESULT hr = _HandleCancel(ec, pContext);
@@ -447,6 +467,8 @@ HRESULT CMetasequoiaIME::_HandleAiDraftBackspace(TfEditCookie ec, _In_ ITfContex
     payload.word = next;
     payload.display_preedit = next;
     const HRESULT hr = _ApplyCreatingWordPayload(ec, pContext, payload);
+    _AiDraftTrace(L"ai-draft-backspace payload hr=" + std::to_wstring(static_cast<long>(hr)) + L" word=" +
+                  GlobalIme::word_for_creating_word);
     if (SUCCEEDED(hr))
         (void)SendAiTranslateDraftText(next);
     return hr;
@@ -457,6 +479,8 @@ HRESULT CMetasequoiaIME::_HandleAiDraftPunctuation(TfEditCookie ec, _In_ ITfCont
     if (!_IsAiDraftEditable())
         return S_FALSE;
     const std::wstring draft = GlobalIme::word_for_creating_word;
+    _AiDraftTrace(L"ai-draft-punct enter code=" + std::to_wstring(code) + L" wch=" + std::to_wstring(wch) + L" draft=" +
+                  draft);
     std::wstring punctuation;
     if (code == VK_DECIMAL)
     {
@@ -477,6 +501,7 @@ HRESULT CMetasequoiaIME::_HandleAiDraftPunctuation(TfEditCookie ec, _In_ ITfCont
     payload.word = next;
     payload.display_preedit = next;
     const HRESULT hr = _ApplyCreatingWordPayload(ec, pContext, payload);
+    _AiDraftTrace(L"ai-draft-punct payload hr=" + std::to_wstring(static_cast<long>(hr)) + L" next=" + next);
     if (SUCCEEDED(hr))
         (void)SendAiTranslateDraftText(next);
     return hr;
