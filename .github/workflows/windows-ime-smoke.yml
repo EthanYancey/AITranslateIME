@@ -68,7 +68,7 @@ jobs:
           if ($env:INSTALLER_RUN_ID) {
             gh run download $env:INSTALLER_RUN_ID -R $env:GITHUB_REPOSITORY -n dev-installer -D $dir
           } else {
-            $zipName = "AITranslateIME_v$($env:INSTALLER_VERSION)_Windows_x64_Release.zip"
+            $zipName = "EnvoyIME_v$($env:INSTALLER_VERSION)_Windows_x64_Release.zip"
             gh release download "v$($env:INSTALLER_VERSION)" -R $env:GITHUB_REPOSITORY -p $zipName -D $dir
             Expand-Archive -LiteralPath (Join-Path $dir $zipName) -DestinationPath $dir -Force
           }
@@ -93,7 +93,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           & $env:INSTALLER_TRUST -CertificatePath $env:INSTALLER_CER
 
-      - name: Install AITranslateIME
+      - name: Install EnvoyIME
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -109,10 +109,10 @@ jobs:
       - name: Run real TSF Edit smoke
         shell: pwsh
         env:
-          AITRANSLATE_SMOKE_REPORT: ${{ runner.temp }}/aitranslate-smoke-report.json
-          AITRANSLATE_SMOKE_HOST: ${{ inputs.smoke_host }}
-          AITRANSLATE_SMOKE_CASE: ${{ inputs.smoke_case }}
-          AITRANSLATE_SMOKE_MOCK_DELAY_MS: '1500'
+          ENVOYIME_SMOKE_REPORT: ${{ runner.temp }}/envoyime-smoke-report.json
+          ENVOYIME_SMOKE_HOST: ${{ inputs.smoke_host }}
+          ENVOYIME_SMOKE_CASE: ${{ inputs.smoke_case }}
+          ENVOYIME_SMOKE_MOCK_DELAY_MS: '1500'
         run: |
           python tests/app/ai_smoke.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -123,7 +123,7 @@ jobs:
         with:
           name: windows-ime-smoke-report
           path: |
-            ${{ runner.temp }}/aitranslate-smoke-report.json
+            ${{ runner.temp }}/envoyime-smoke-report.json
             ${{ runner.temp }}/aitranslate-install.log
           if-no-files-found: warn
           retention-days: 7

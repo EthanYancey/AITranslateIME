@@ -4,7 +4,7 @@ Free code signing provided by [SignPath.io](https://signpath.io/), certificate b
 
 ## Current status
 
-AITranslateIME is a GPL-3.0 fork of [metasequoiaime/msime-windows](https://github.com/metasequoiaime/msime-windows).
+EnvoyIME is a GPL-3.0 fork of [metasequoiaime/msime-windows](https://github.com/metasequoiaime/msime-windows).
 The repository is public and the SignPath integration in `.github/workflows/release.yml` is prepared. The SignPath
 Foundation application for this fork was submitted on 2027-01-01 and SignPath acknowledged receipt the same day;
 review and onboarding are pending. A separate SignPath Foundation subscription must still be approved and configured
@@ -30,15 +30,15 @@ files under [`installer/signpath/`](../installer/signpath/).
 
 ## Source repository
 
-- Repository: <https://github.com/EthanYancey/AITranslateIME-Windows>
+- Repository: <https://github.com/EthanYancey/EnvoyIME-Windows>
 - License: GPL-3.0 ([`LICENSE`](../LICENSE)); third-party notices are in
   [`THIRD_PARTY_NOTICES.txt`](../THIRD_PARTY_NOTICES.txt)
 - Default and release branch: `main`
 - Upstream base: <https://github.com/metasequoiaime/msime-windows> (GPL-3.0)
 
-The AITranslateIME additions are original changes layered on the upstream input method: real-time translation
+The EnvoyIME additions are original changes layered on the upstream input method: real-time translation
 via the user's configured cloud endpoint, the AI translation settings page, and the Dota 2 industry glossary.
-AITranslateIME uses the term “Code signing policy” on its home page and in release notes as required by SignPath
+EnvoyIME uses the term “Code signing policy” on its home page and in release notes as required by SignPath
 Foundation.
 
 ## Team roles
@@ -49,13 +49,13 @@ Foundation.
 | Release manager / SignPath approver | [EthanYancey](https://github.com/EthanYancey) | Creates draft releases and approves release-signing requests in SignPath |
 | Repository owner | [EthanYancey](https://github.com/EthanYancey), [GitHub profile](https://github.com/EthanYancey) | Owns the release-critical paths in [`.github/CODEOWNERS`](../.github/CODEOWNERS) |
 
-AITranslateIME is currently a single-maintainer project. The repository owner is the only person authorized to
+EnvoyIME is currently a single-maintainer project. The repository owner is the only person authorized to
 approve a SignPath signing request for the `release-signing` policy. All maintainers must use multi-factor
 authentication for both GitHub and SignPath.
 
 ## Privacy policy
 
-The privacy policy is [`PRIVACY.md`](../PRIVACY.md). In particular, AITranslateIME real-time translation is off
+The privacy policy is [`PRIVACY.md`](../PRIVACY.md). In particular, EnvoyIME real-time translation is off
 by default, only sends the selected source text to the OpenAI-compatible endpoint configured by the user after the
 user explicitly opens the language picker, and includes no telemetry. Local post-trained translation is a disabled
 placeholder and sends nothing.
@@ -97,5 +97,5 @@ is not represented as a SignPath Foundation-signed build.
 ## Reporting a problem
 
 To report a signed binary that you believe was not built by this process, or another security/privacy issue, open a
-private report at <https://github.com/EthanYancey/AITranslateIME-Windows/security/advisories/new>. You can also report a
+private report at <https://github.com/EthanYancey/EnvoyIME-Windows/security/advisories/new>. You can also report a
 suspected misuse of a SignPath Foundation certificate to <support@signpath.io> with a concise report and evidence.

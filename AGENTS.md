@@ -1,7 +1,7 @@
-# AITranslateIME
+# EnvoyIME
 
 ## Purpose
-AITranslateIME is a Windows 10/11 text service and input method based on upstream msime-windows, adding an explicit-language real-time translation workflow on top of the preserved base input behavior.
+EnvoyIME is a Windows 10/11 text service and input method based on upstream msime-windows, adding an explicit-language real-time translation workflow on top of the preserved base input behavior.
 
 ## Verify
 - `node scripts/check-agent-docs.mjs`

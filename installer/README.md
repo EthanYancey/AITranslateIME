@@ -44,7 +44,7 @@
 
 `dev-build.yml` workflow 给没有本地工具链的贡献者出可安装的包。触发见 [CONTRIBUTING.md](../CONTRIBUTING.md#没有本地工具链时dev-build-workflow)。签名证书由 `sign-dev-build.ps1` 在 runner 上现场生成，subject 固定为 `CN=Metasequoia IME Dev Build Code Signing`，私钥只在 runner 内存里存在一次构建；公钥 `.cer` 也会随 artifact 保留作排查用途。
 
-AITranslateIME 私有仓在 `workflow_dispatch` 额外接受 `release_version=MAJOR.MINOR.PATCH`：它让 TSF、Server、设置页和安装器统一写入正式版本号，可用该产物发布 GitHub 正式 Release。官方开发构建安装器由 `Compile-Installer.ps1 -AutoTrustDevCertificate` 构建：证书嵌入安装包，安装器在 `PrepareToInstall` 中自动导入 Root 与 TrustedPublisher，用户不需要手工运行脚本；在上游 CA/SignPath 凭据接入前，正式版本号不等于 CA 签名。AITranslateIME 的 SignPath Foundation 生产签名接入、Test signing 预检与正式发布流程见 [docs/development/signpath-release.md](../docs/development/signpath-release.md)。
+EnvoyIME 私有仓在 `workflow_dispatch` 额外接受 `release_version=MAJOR.MINOR.PATCH`：它让 TSF、Server、设置页和安装器统一写入正式版本号，可用该产物发布 GitHub 正式 Release。官方开发构建安装器由 `Compile-Installer.ps1 -AutoTrustDevCertificate` 构建：证书嵌入安装包，安装器在 `PrepareToInstall` 中自动导入 Root 与 TrustedPublisher，用户不需要手工运行脚本；在上游 CA/SignPath 凭据接入前，正式版本号不等于 CA 签名。EnvoyIME 的 SignPath Foundation 生产签名接入、Test signing 预检与正式发布流程见 [docs/development/signpath-release.md](../docs/development/signpath-release.md)。
 
 - `sign-dev-build.ps1` 复用同一次运行早先创建的证书，所以包内二进制和安装包总在同一签名下；复用的依据是本次运行写在 `RUNNER_TEMP` 里的指纹标记，不按 subject 猜，机器上残留的旧证书不会被误用。`DEV_CERT_PATH` 指出 `.cer` 的导出位置
 - 证书有效期 90 天：安装器自动导入的证书过期后需换新构建；单独使用 `dev-server` artifact 或手工安装旧版时才需要 `import-dev-trust.ps1`

@@ -10,7 +10,7 @@
 #include <string>
 #include <vector>
 
-// AITranslateIME 的实时翻译模块。位置固定在设置侧栏「词库」下方；
+// EnvoyIME 的实时翻译模块。位置固定在设置侧栏「词库」下方；
 // 与「整句与云候选」中的 AI 联想、候选词翻译完全分开。
 namespace native_settings
 {

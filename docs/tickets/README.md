@@ -1,4 +1,4 @@
-# AITranslateIME 任务索引
+# EnvoyIME 任务索引
 
 规格见 [SPEC.md](../../SPEC.md)。每个任务在独立 `codex/` 分支与 worktree 中实施，完成报告必须列出测试、证据、剩余风险与后续验收。
 

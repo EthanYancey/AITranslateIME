@@ -1,12 +1,12 @@
 # SignPath 生产签名集成
 
-AITranslateIME 的生产签名目标是 [SignPath Foundation](https://signpath.org/) 提供的免费开源代码签名。GitHub Actions 的签名请求代码已复用上游 `release.yml`，本页记录 fork 侧的配置、验证和发版流程。
+EnvoyIME 的生产签名目标是 [SignPath Foundation](https://signpath.org/) 提供的免费开源代码签名。GitHub Actions 的签名请求代码已复用上游 `release.yml`，本页记录 fork 侧的配置、验证和发版流程。
 
 当前状态：**仓库侧集成已完成，SignPath Foundation 申请表已于 2027-01-01 提交并收到 SignPath 收件确认；SignPath 表示将在接下来几个工作日内审核并联系。尚待审核通过、为本 fork 建立独立项目并签发 API token。** 在变量和 secret 配置前，正式 Release 不得标记为 SignPath 签名版；v0.9.2 仍是开发构建自签名包。
 
 ## 1. 申请前仓库条件
 
-- 仓库公开、许可证为 GPL-3.0：<https://github.com/EthanYancey/AITranslateIME-Windows>。
+- 仓库公开、许可证为 GPL-3.0：<https://github.com/EthanYancey/EnvoyIME-Windows>。
 - 首页与发布页使用 “Code signing policy” 标题，包含 SignPath 要求的标准声明。
 - 代码签名政策：[docs/code-signing-policy.md](../code-signing-policy.md)。
 - 隐私政策：[PRIVACY.md](../../PRIVACY.md)。
@@ -18,13 +18,13 @@ AITranslateIME 的生产签名目标是 [SignPath Foundation](https://signpath.o
 
 通过 <https://signpath.org/apply> 提交 SignPath.io 免费 OSS 订阅申请，填写：
 
-- GitHub repository: `https://github.com/EthanYancey/AITranslateIME-Windows`
-- Project name / slug: 建议 `AITranslateIME` / `aitranslateime`（以 SignPath 后台实际分配为准）
+- GitHub repository: `https://github.com/EthanYancey/EnvoyIME-Windows`
+- Project name / slug: 建议 `EnvoyIME` / `envoyime`（以 SignPath 后台实际分配为准）
 - License: GPL-3.0
-- Code signing policy: `https://github.com/EthanYancey/AITranslateIME-Windows/blob/main/docs/code-signing-policy.md`
-- Privacy policy: `https://github.com/EthanYancey/AITranslateIME-Windows/blob/main/PRIVACY.md`
+- Code signing policy: `https://github.com/EthanYancey/EnvoyIME-Windows/blob/main/docs/code-signing-policy.md`
+- Privacy policy: `https://github.com/EthanYancey/EnvoyIME-Windows/blob/main/PRIVACY.md`
 - Approver: GitHub `@EthanYancey`
-- 说明本仓库是 `metasequoiaime/msime-windows` 的 GPL-3.0 派生 fork，已发布并公开维护，新增 AITranslateIME 实时翻译、AI 翻译设置与 Dota 2 行业词表。
+- 说明本仓库是 `metasequoiaime/msime-windows` 的 GPL-3.0 派生 fork，已发布并公开维护，新增 EnvoyIME 实时翻译、AI 翻译设置与 Dota 2 行业词表。
 
 申请获批后，在 SignPath 项目后台完成：
 
@@ -43,22 +43,22 @@ AITranslateIME 的生产签名目标是 [SignPath Foundation](https://signpath.o
 
 ```bash
 gh variable set WINDOWS_SIGNING_PROVIDER \
-  -R EthanYancey/AITranslateIME-Windows --body signpath
+  -R EthanYancey/EnvoyIME-Windows --body signpath
 gh variable set SIGNPATH_ORGANIZATION_ID \
-  -R EthanYancey/AITranslateIME-Windows --body '<SignPath organization id>'
+  -R EthanYancey/EnvoyIME-Windows --body '<SignPath organization id>'
 gh variable set SIGNPATH_PROJECT_SLUG \
-  -R EthanYancey/AITranslateIME-Windows --body '<project slug>'
+  -R EthanYancey/EnvoyIME-Windows --body '<project slug>'
 gh variable set SIGNPATH_SIGNING_POLICY_SLUG \
-  -R EthanYancey/AITranslateIME-Windows --body release-signing
+  -R EthanYancey/EnvoyIME-Windows --body release-signing
 gh secret set SIGNPATH_TOKEN \
-  -R EthanYancey/AITranslateIME-Windows --body '<SignPath API token>'
+  -R EthanYancey/EnvoyIME-Windows --body '<SignPath API token>'
 ```
 
 配置后可由仓库所有者核对名称（不要输出 secret 值）：
 
 ```bash
-gh variable list -R EthanYancey/AITranslateIME-Windows
-gh secret list -R EthanYancey/AITranslateIME-Windows
+gh variable list -R EthanYancey/EnvoyIME-Windows
+gh secret list -R EthanYancey/EnvoyIME-Windows
 ```
 
 ## 4. Test signing 预检（不发布）
@@ -67,7 +67,7 @@ gh secret list -R EthanYancey/AITranslateIME-Windows
 
 ```bash
 gh workflow run release.yml \
-  -R EthanYancey/AITranslateIME-Windows --ref main -f test_signing=true
+  -R EthanYancey/EnvoyIME-Windows --ref main -f test_signing=true
 ```
 
 该路径会：
@@ -84,12 +84,12 @@ gh workflow run release.yml \
 2. 由仓库所有者创建指向该完整 commit SHA 的 draft Release，例如：
    ```bash
    gh release create v0.9.3 --draft --target <full-40-char-sha> \
-     -R EthanYancey/AITranslateIME-Windows --title 'AITranslateIME v0.9.3'
+     -R EthanYancey/EnvoyIME-Windows --title 'EnvoyIME v0.9.3'
    ```
 3. 触发生产签名：
    ```bash
    gh workflow run release.yml \
-     -R EthanYancey/AITranslateIME-Windows --ref main -f tag=v0.9.3
+     -R EthanYancey/EnvoyIME-Windows --ref main -f tag=v0.9.3
    ```
 4. workflow 会验证 tag/版本/commit 在 `main` 上，提交 payload 和 installer 给 SignPath `release-signing` policy。仓库所有者需在 SignPath 中分别批准两次签名请求。
 5. 签名返回后 workflow 会验证每个签名、生成 attestation，并把安装器、product manifest 与 SHA-256 发布到 GitHub Release。MSIME-Web/msime.app 通知步骤只对上游 `metasequoiaime/MSIME-Windows` 启用，本 fork 不触发。

@@ -1,4 +1,4 @@
-"""Portable acceptance checks for AITranslateIME's product baseline and core."""
+"""Portable acceptance checks for EnvoyIME's product baseline and core."""
 
 from __future__ import annotations
 
@@ -54,7 +54,7 @@ class ProductBaselineTests(unittest.TestCase):
 
     def test_install_docs_explain_tsf_and_data_path_split(self) -> None:
         text = (ROOT / "docs" / "guide" / "installation.md").read_text(encoding="utf-8")
-        self.assertIn("AITranslateIME 的安装路径", text)
+        self.assertIn("EnvoyIME 的安装路径", text)
         self.assertIn("System32\\IME", text)
         self.assertIn("Program Files", text)
         self.assertIn("用户数据目录", text)

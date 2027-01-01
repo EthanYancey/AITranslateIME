@@ -18,7 +18,7 @@ import ctypes
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
 REPORT_PATH = pathlib.Path(os.environ.get(
-    'AITRANSLATE_SMOKE_REPORT', pathlib.Path(tempfile.gettempdir()) / 'aitranslate-smoke-report.json'))
+    'ENVOYIME_SMOKE_REPORT', pathlib.Path(tempfile.gettempdir()) / 'envoyime-smoke-report.json'))
 TRANSLATIONS = {
     'en': 'Hello',
     'fr': 'Bonjour',
@@ -40,9 +40,9 @@ def main():
         return 2
     sys.stdout.reconfigure(encoding='utf-8')
     parser = argparse.ArgumentParser()
-    parser.add_argument('--host', choices=('edit', 'edge'), default=os.environ.get('AITRANSLATE_SMOKE_HOST', 'edit'))
+    parser.add_argument('--host', choices=('edit', 'edge'), default=os.environ.get('ENVOYIME_SMOKE_HOST', 'edit'))
     parser.add_argument('--case', choices=('nihao-down', 'ceshi-first', 'ceshi-edit'),
-                        default=os.environ.get('AITRANSLATE_SMOKE_CASE', 'nihao-down'))
+                        default=os.environ.get('ENVOYIME_SMOKE_CASE', 'nihao-down'))
     args = parser.parse_args()
     sys.path.insert(0, str(REPO / 'tests' / 'app'))
     sys.path.insert(0, str(REPO / 'scripts'))
@@ -75,7 +75,7 @@ def main():
                     except Exception:
                         payload = {}
                     outer.requests.append(payload)
-                    delay_ms = float(os.environ.get('AITRANSLATE_SMOKE_MOCK_DELAY_MS', '0') or '0')
+                    delay_ms = float(os.environ.get('ENVOYIME_SMOKE_MOCK_DELAY_MS', '0') or '0')
                     if delay_ms > 0:
                         time.sleep(delay_ms / 1000.0)
                     content = json.dumps({'translations': TRANSLATIONS}, ensure_ascii=False)
@@ -178,7 +178,7 @@ def main():
         host.keys('a')
         _, connected = wait_state(lambda now: now.get('raw') == 'a', 5.0)
         if not connected:
-            raise RuntimeError('测试窗口没有加载 AITranslateIME：' + json.dumps(snapshot(), ensure_ascii=False))
+            raise RuntimeError('测试窗口没有加载 EnvoyIME：' + json.dumps(snapshot(), ensure_ascii=False))
         host.clear()
 
         ceshi_case = args.case in ('ceshi-first', 'ceshi-edit')
@@ -286,7 +286,7 @@ def main():
         if not step('translation-request', request_ok, f'mock requests={len(server.requests)}'):
             raise RuntimeError('语种下拉打开后没有向配置的端点发出翻译请求')
 
-        delay_ms = float(os.environ.get('AITRANSLATE_SMOKE_MOCK_DELAY_MS', '0') or '0')
+        delay_ms = float(os.environ.get('ENVOYIME_SMOKE_MOCK_DELAY_MS', '0') or '0')
         if delay_ms > 0:
             pending = test_apps.wait_until(lambda: '译文生成中' in picker_title(), 1.5, 0.02)
             titles = []

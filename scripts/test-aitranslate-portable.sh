@@ -8,7 +8,7 @@ mkdir -p "$build_dir"
 cxx="${CXX:-c++}"
 "$cxx" -std=c++17 -Wall -Wextra -Wpedantic -Werror \
   -I"$repo_root/server/src" \
-  -DAITRANSLATE_REPO_ROOT="\"$repo_root\"" \
+  -DENVOYIME_REPO_ROOT="\"$repo_root\"" \
   "$repo_root/server/src/ai_translate/language_catalog.cpp" \
   "$repo_root/server/src/ai_translate/term_catalog.cpp" \
   "$repo_root/server/src/ai_translate/translation_flow.cpp" \

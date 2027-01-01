@@ -1,14 +1,14 @@
 # Privacy
 
-AITranslateIME (based on Metasequoia IME for Windows) converts keystrokes, composition text and candidates locally, using the shared C++ engine and the SQLite dictionaries installed under `%LOCALAPPDATA%\metasequoiaime\`. Local conversion never contacts the network. This document describes the optional online features that do, exactly what each one sends, and how to turn each one off.
+EnvoyIME (based on Metasequoia IME for Windows) converts keystrokes, composition text and candidates locally, using the shared C++ engine and the SQLite dictionaries installed under `%LOCALAPPDATA%\metasequoiaime\`. Local conversion never contacts the network. This document describes the optional online features that do, exactly what each one sends, and how to turn each one off.
 
 Every claim below is checkable against this repository. Where a default matters, the file and key that set it are named.
 
-## AITranslateIME real-time translation
+## EnvoyIME real-time translation
 
 **Real-time translation is disabled by default.** It is controlled by `[ai_translate] enabled`, which ships as `false` in `installer/default_config/config.default.toml`. The feature is implemented in `server/src/ai_translate/` and `windows/src/AiTranslate/`.
 
-When the user enables it, types source text and explicitly presses the bare Enter that opens the target-language picker, AITranslateIME sends that source text (UTF-8, at most 8 KiB) and the identifiers of the requested target languages to the OpenAI-compatible endpoint the user configured in 设置 → AI 翻译 (`ai_translate.endpoint`, model, optional API key). If the source contains a term from the bundled Dota 2 glossary, the matching glossary term is included in the prompt so the translation keeps the community name. No translation request is sent before the picker is opened, and no request is sent while the total switch is off. The configured provider's privacy terms apply to that request; the default provider is DeepSeek (`https://api.deepseek.com/chat/completions`) and can be changed to OpenAI, a local Ollama service or a custom endpoint.
+When the user enables it, types source text and explicitly presses the bare Enter that opens the target-language picker, EnvoyIME sends that source text (UTF-8, at most 8 KiB) and the identifiers of the requested target languages to the OpenAI-compatible endpoint the user configured in 设置 → AI 翻译 (`ai_translate.endpoint`, model, optional API key). If the source contains a term from the bundled Dota 2 glossary, the matching glossary term is included in the prompt so the translation keeps the community name. No translation request is sent before the picker is opened, and no request is sent while the total switch is off. The configured provider's privacy terms apply to that request; the default provider is DeepSeek (`https://api.deepseek.com/chat/completions`) and can be changed to OpenAI, a local Ollama service or a custom endpoint.
 
 The translation API key is stored locally under `[ai_translate] api_key` with Windows DPAPI protection for the current user and is never returned to the settings UI. Password/PIN fields are excluded. The local post-trained translation model is a disabled interface placeholder in this release: it is not downloaded, loaded or executed, and sends nothing. There is no analytics or telemetry for translation.
 
@@ -56,4 +56,4 @@ An interactive uninstall asks whether to delete the user data as well and defaul
 
 Metasequoia IME does not sell or share personal data, and installing or using it does not create an account. If a future release adds another network-backed feature, this notice must be updated before that feature ships.
 
-Security or privacy concerns should be reported privately at <https://github.com/EthanYancey/AITranslateIME-Windows/security/advisories/new>.
+Security or privacy concerns should be reported privately at <https://github.com/EthanYancey/EnvoyIME-Windows/security/advisories/new>.

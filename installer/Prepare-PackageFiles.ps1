@@ -14,7 +14,7 @@ param(
     # 取清单声明的那份，免得哪天两份不同步了装出来的和测出来的不是一个东西。
     [string]$PinyinModelDirectory = 'engine/googlepinyinime-rev/data',
     [string]$DictionaryDirectory = 'MetasequoiaImeDict',
-    # AITranslateIME 行业词汇随包放到数据目录的 industry\ 下，便于设置页和翻译提示词共用一份数据。
+    # EnvoyIME 行业词汇随包放到数据目录的 industry\ 下，便于设置页和翻译提示词共用一份数据。
     [string]$IndustryDirectory = 'resources/industry',
     # 词格打分用的语言模型 sc.lm（~24 MB，几乎压不动）不随包发布：缺它时词格整句退回启发式打分。
     # 神经整句速度档模型（chinese-ime-lm 的 safetensors）从这个目录下发，是资源根下的

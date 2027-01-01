@@ -579,7 +579,7 @@ std::string BuildRealtimeTranslationRequestJson(const CloudConfig &config, std::
     }
 
     const std::vector<std::string> languages = NormalizeLanguageList(target_languages);
-    std::string system = "你是 AITranslateIME 的实时翻译引擎。把用户给出的原文翻译为全部目标语言。"
+    std::string system = "你是 EnvoyIME 的实时翻译引擎。把用户给出的原文翻译为全部目标语言。"
                          "要求：忠实、自然、简洁，保留数字、链接、占位符和游戏专有名词；"
                          "Dota 2 术语优先采用下方给出的社区通用译名。"
                          "只输出一个合法 JSON 对象，不要 Markdown、解释或额外字段："

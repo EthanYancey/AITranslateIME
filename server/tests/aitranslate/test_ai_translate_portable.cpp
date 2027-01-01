@@ -12,8 +12,8 @@
 #include <string>
 #include <vector>
 
-#ifndef AITRANSLATE_REPO_ROOT
-#define AITRANSLATE_REPO_ROOT "."
+#ifndef ENVOYIME_REPO_ROOT
+#define ENVOYIME_REPO_ROOT "."
 #endif
 
 namespace
@@ -56,7 +56,7 @@ std::map<std::string, std::string> CompleteBatch(const AiTranslate::TranslationF
 AiTranslate::TermCatalog LoadDotaCatalog(std::string &error)
 {
     AiTranslate::TermCatalog catalog;
-    const std::string path = std::string(AITRANSLATE_REPO_ROOT) + "/resources/industry/game/dota2.tsv";
+    const std::string path = std::string(ENVOYIME_REPO_ROOT) + "/resources/industry/game/dota2.tsv";
     const std::string text = ReadFile(path);
     if (text.empty())
     {

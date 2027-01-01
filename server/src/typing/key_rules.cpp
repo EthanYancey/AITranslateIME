@@ -397,7 +397,7 @@ std::optional<KeyMeaning> InterpretVModeKey(const KeyRequest &request, const Key
 
 std::optional<KeyMeaning> InterpretEnterKey(const KeyRequest &request, const KeySnapshot &snapshot)
 {
-    // AITranslateIME：AI 翻译草稿开启时，候选态裸回车沿用 Mac 端已验证的语义——选高亮候选，
+    // EnvoyIME：AI 翻译草稿开启时，候选态裸回车沿用 Mac 端已验证的语义——选高亮候选，
     // 而不是把原始拼音提交给宿主。修饰键（Shift+Enter 等）和非候选态仍走原有规则。
     if (FanyImeIpc::IsAiDraftCandidateEnter(request.key.keycode, request.key.modifiers,
                                             request.client.ai_translation_draft, snapshot.item_count > 0))

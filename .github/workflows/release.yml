@@ -37,7 +37,7 @@ concurrency:
 jobs:
   prepare:
     name: Prepare release metadata
-    # AITranslateIME is a private fork of the upstream project and does not own
+    # EnvoyIME is a private fork of the upstream project and does not own
     # upstream's release-please token by default. Keep push-to-main quiet until
     # the repository explicitly opts in with this variable and configures its
     # own RELEASE_PLEASE_TOKEN / signing credentials.

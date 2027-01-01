@@ -288,7 +288,7 @@ class CMetasequoiaIME : public ITfTextInputProcessorEx,
     HRESULT _HandleCommitVoiceComposition(TfEditCookie ec, _In_ ITfContext *pContext, const std::wstring &text);
     HRESULT _HandleCancelVoiceComposition(TfEditCookie ec, _In_ ITfContext *pContext);
 
-    // AITranslateIME explicit-language realtime flow. TSF owns the document
+    // EnvoyIME explicit-language realtime flow. TSF owns the document
     // selection and final write; Server owns cloud credentials and I/O.
     void _RememberAiCommitSource(_In_ const CStringRange *text);
     void _PromoteAiTranslateSelection(TfEditCookie ec, _In_ ITfContext *pContext, _In_opt_ ITfRange *committedRange,

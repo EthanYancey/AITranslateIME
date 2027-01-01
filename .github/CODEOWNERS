@@ -1,4 +1,4 @@
-# AITranslateIME is maintained by the repository owner. These paths decide what
+# EnvoyIME is maintained by the repository owner. These paths decide what
 # can be built, signed and published; see docs/code-signing-policy.md for the
 # SignPath Foundation roles.
 /.github/                       @EthanYancey

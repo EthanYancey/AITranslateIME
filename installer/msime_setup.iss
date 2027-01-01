@@ -20,7 +20,7 @@
 ; 上面两条都不把 PDB 打进包；要带符号用 .\test-symbols.ps1。
 ; 本仓库不包含任何预置代码签名证书。
 
-#define MyAppName      "AITranslateIME"
+#define MyAppName      "EnvoyIME"
 ; Compile-Installer.ps1 用 ISCC /D 覆盖这两项；保留默认值让直接编译本文件仍然可用。
 #ifndef MyAppVersion
 #define MyAppVersion   "0.0.1"
@@ -31,7 +31,7 @@
 #ifndef MyVersionInfo
 #define MyVersionInfo  "0.0.1"
 #endif
-#define MyAppPublisher "AITranslateIME"
+#define MyAppPublisher "EnvoyIME"
 #define MyAppExeName   "MetasequoiaImeServer.exe"
 #define MySettingsExeName "MetasequoiaImeSettings.exe"
 ; 与 settings_app.cpp / settings_launcher.cpp 的 kQuitSettings 保持一致：WM_APP + 5。
@@ -631,7 +631,7 @@ begin
   DataDirPage := CreateInputDirPage(
     wpLicense,
     '设置用户数据位置',
-    'AITranslateIME 的用户数据放在哪里',
+    'EnvoyIME 的用户数据放在哪里',
     '程序本体固定安装在 Program Files，TSF 文本服务 DLL 固定在系统目录（Windows TSF 与 uiAccess 要求）。这里只选择用户数据目录，可放到其他磁盘：词库、行业词汇、配置、皮肤、日志及后续本地模型。',
     True,
     'metasequoiaime'

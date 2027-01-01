@@ -51,9 +51,9 @@ Releases 页面计划分两个频道：
 - 安装完成后自动启动 `MetasequoiaImeServer`
 - 升级安装后，升级前已经打开的应用仍在使用旧版本的输入法 DLL，需要退出并重新打开（或注销 / 重启电脑）才会用上新功能；安装器发现旧版本组件仍被占用时会在完成页提醒
 
-### AITranslateIME 的安装路径
+### EnvoyIME 的安装路径
 
-AITranslateIME 支持 Windows 10 / Windows 11，并沿用上游的 TSF 文本服务与 `uiAccess` 架构。安装程序不会让用户把 TSF DLL 或常驻程序本体随意改到普通目录，原因是：
+EnvoyIME 支持 Windows 10 / Windows 11，并沿用上游的 TSF 文本服务与 `uiAccess` 架构。安装程序不会让用户把 TSF DLL 或常驻程序本体随意改到普通目录，原因是：
 
 - **TSF 文本服务 DLL 必须装在系统目录。** 64 位组件在 `%SystemRoot%\System32\IME\MetasequoiaIME\<版本>`，32 位组件在对应 `SysWOW64` 路径。只把 DLL 放在 `Program Files` 或用户目录，部分宿主（尤其开启 Trusted Mode 的游戏）不会加载，输入法无法切换。
 - **程序本体需要受信任位置。** Server 与设置程序等位于 `%ProgramFiles%\metasequoiaime`。Server 清单使用 `uiAccess="true"`，签名与受信任安装位置共同决定浮层能否盖在较高完整性宿主之上。

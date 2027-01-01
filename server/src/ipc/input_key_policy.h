@@ -74,7 +74,7 @@ constexpr bool IsPinyinCommitKey(uint32_t keycode, uint32_t modifiers_down)
     return keycode == 0x0D && (modifiers_down & kKeyModifierMask) == kModifierShift;
 }
 
-// AITranslateIME：AI 草稿开启且当前有候选时，候选态裸回车选高亮候选，
+// EnvoyIME：AI 草稿开启且当前有候选时，候选态裸回车选高亮候选，
 // 不得落进上游普通回车的“清掉/无回复”路径。Shift+Enter 等其他组合保持原义。
 constexpr bool IsAiDraftCandidateEnter(uint32_t keycode, uint32_t modifiers_down, bool ai_draft_enabled,
                                        bool has_candidates)

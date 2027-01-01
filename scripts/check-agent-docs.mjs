@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Enforces the AITranslateIME root AGENTS.md contract: at most 21 lines, only
+// Enforces the EnvoyIME root AGENTS.md contract: at most 21 lines, only
 // purpose / verification / documentation routes, and no broken local route.
 import fs from 'node:fs';
 import path from 'node:path';
