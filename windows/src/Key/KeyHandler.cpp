@@ -1222,6 +1222,11 @@ HRESULT CMetasequoiaIME::_ApplyCreatingWordPayload(TfEditCookie ec, _In_ ITfCont
         {
             _pCandidateListUIPresenter->_ClearList();
         }
+        // The raw spelling is gone, so the candidate page no longer owns any
+        // key. A stale candidate mode made punctuation and Backspace classify
+        // as candidate-list actions instead of editing the staged draft.
+        _candidateMode = CANDIDATE_NONE;
+        _isCandidateWithWildcard = FALSE;
         if (GlobalSettings::getTsfPreeditStyle() == GlobalSettings::TsfPreeditStyle::Empty)
         {
             // This style renders no inline preedit, so the word stays hidden
@@ -1300,6 +1305,12 @@ HRESULT CMetasequoiaIME::_HandleCompositionBackspace(TfEditCookie ec, _In_ ITfCo
     if (!_IsComposing())
     {
         return S_OK;
+    }
+
+    if (_IsAiDraftEditable())
+    {
+        _backspaceHoldArmed = true;
+        return _HandleAiDraftBackspace(ec, pContext);
     }
 
     // first, test where a keystroke would go in the document if we did an insert
@@ -1724,6 +1735,9 @@ HRESULT CMetasequoiaIME::_HandleCompositionPunctuation(TfEditCookie ec, _In_ ITf
 {
     HRESULT hr = S_OK;
 
+    if (!prefetchedVerbatim && _IsAiDraftEditable())
+        return _HandleAiDraftPunctuation(ec, pContext, code, wch);
+
     //
     // Get punctuation char from composition processor engine
     //
@@ -1792,10 +1806,10 @@ HRESULT CMetasequoiaIME::_HandleCompositionPunctuation(TfEditCookie ec, _In_ ITf
             // A long quick phrase arrives reassembled; resolve it to its type and text.
             ServerReplyContent reply = ResolveServerReply(*receivedData);
             const bool transportDown = reply.msgType == Global::DataFromServerMsgType::TransportUnavailable;
-            const auto action = FanyImeServerReply::Interpret(
-                                    FanyImeServerReply::Awaiting::PunctuationCommit, reply.msgType, reply.text.c_str(),
-                                    {false, transportDown && IsDeliveredServerRequestId(requestId)})
-                                    .action;
+            const auto decision = FanyImeServerReply::Interpret(
+                FanyImeServerReply::Awaiting::PunctuationCommit, reply.msgType, reply.text.c_str(),
+                {false, transportDown && IsDeliveredServerRequestId(requestId)});
+            const auto action = decision.action;
             // Same rule as _HandleCandidateFinalize: a delivered commit
             // must not be replayed against a rebuilt candidate page.
             if (action == FanyImeServerReply::Action::DeliveryAmbiguous)
@@ -1805,6 +1819,16 @@ HRESULT CMetasequoiaIME::_HandleCompositionPunctuation(TfEditCookie ec, _In_ ITf
             if (action == FanyImeServerReply::Action::TransportFailed)
             {
                 return HRESULT_FROM_WIN32(ERROR_BROKEN_PIPE);
+            }
+            if (action == FanyImeServerReply::Action::RestoreComposition)
+            {
+                // The Server staged the highlighted candidate into the AI draft.
+                // Rebuild the draft composition, append this key's punctuation,
+                // and sync the complete text back to the Server draft.
+                const HRESULT restored = _ApplyCreatingWordPayload(ec, pContext, decision.payload);
+                if (FAILED(restored))
+                    return restored;
+                return _HandleAiDraftPunctuation(ec, pContext, code, wch);
             }
 
             // The Server is authoritative for configurable candidate-navigation

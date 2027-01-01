@@ -86,8 +86,10 @@ bool SupportsInputStateShortcuts();
 bool SupportsFocusFieldAttestation();
 bool SupportsAiTranslation();
 bool SupportsAiTranslationDraft();
+bool SupportsAiTranslationDraftEdit();
 bool SendAiTranslateRequest(std::uint64_t requestId, const std::wstring &source);
 bool SendAiTranslateDraftCommitted();
+bool SendAiTranslateDraftText(const std::wstring &text);
 void SendVoiceInsertReceipt(std::uint64_t receipt, bool accepted);
 // Records this thread's focused TSF document: whether it takes text and whether
 // it is another field than the last one reported (a new serial). Sends

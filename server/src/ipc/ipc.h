@@ -276,6 +276,7 @@ uint64_t WaitForPipeClientChange(uint64_t client_id, UINT pipe_role, uint64_t re
 bool ClientNegotiatedVoiceInsertReceipt(uint64_t client_id);
 bool ClientNegotiatedAiTranslation(uint64_t client_id);
 bool ClientNegotiatedAiTranslationDraft(uint64_t client_id);
+bool ClientNegotiatedAiTranslationDraftEdit(uint64_t client_id);
 PipeClientActivation ActivatePipeClient(uint64_t client_id, uint64_t main_registration_id,
                                         bool wait_for_reverse_pipe = false, uint64_t focus_token = 0,
                                         bool update_focus_token = false);

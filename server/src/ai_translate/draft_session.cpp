@@ -33,6 +33,19 @@ bool DraftSession::Append(std::uint64_t client_id, std::uint64_t activation_epoc
     return true;
 }
 
+bool DraftSession::Replace(std::uint64_t client_id, std::uint64_t activation_epoch, const std::wstring &text)
+{
+    const Origin next{client_id, activation_epoch};
+    std::lock_guard lock(mutex_);
+    if (!(next == origin_) || text.empty() || text.size() > kMaxDraftUnits)
+        return false;
+    for (const wchar_t ch : text)
+        if (ch < 0x20 || ch == 0x7F || ch == 0x2028 || ch == 0x2029)
+            return false;
+    text_ = text;
+    return true;
+}
+
 void DraftSession::ClearFor(std::uint64_t client_id, std::uint64_t activation_epoch)
 {
     const Origin next{client_id, activation_epoch};

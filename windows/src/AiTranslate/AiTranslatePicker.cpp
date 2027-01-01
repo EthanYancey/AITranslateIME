@@ -5,10 +5,12 @@
 namespace
 {
 constexpr wchar_t kPickerClass[] = L"MetasequoiaAiTranslatePicker";
-constexpr int kWidthDip = 360;
+constexpr int kWidthDip = 400;
 constexpr int kHeaderHeight = 34;
-constexpr int kRowHeight = 32;
+constexpr int kRowHeight = 56;
 constexpr int kFooterHeight = 40;
+constexpr UINT_PTR kAnimationTimer = 1;
+constexpr UINT kAnimationIntervalMs = 80;
 
 int SystemDpi()
 {
@@ -101,11 +103,15 @@ void CAiTranslatePicker::Show(HINSTANCE instance, const std::vector<std::wstring
     _selected = items.empty() ? 0 : (std::min)(selected, items.size() - 1);
     _status = status;
     _error = error;
+    _pending = !error;
+    _translations.assign(_items.size(), std::wstring{});
     const int dpi = GetDpiForWindow(_window);
     const int width = Scale(kWidthDip, dpi);
     const int rows = (std::max)(1, static_cast<int>(_items.size()));
     const int height = Scale(kHeaderHeight + rows * kRowHeight + kFooterHeight, dpi);
     PlaceNearCaret(width, height);
+    if (_pending)
+        StartAnimation();
     InvalidateRect(_window, nullptr, TRUE);
     UpdateWindow(_window);
 }
@@ -115,22 +121,68 @@ void CAiTranslatePicker::Update(std::size_t selected, const std::wstring &status
     _selected = _items.empty() ? 0 : (std::min)(selected, _items.size() - 1);
     _status = status;
     _error = error;
+    if (error)
+    {
+        _pending = false;
+        StopAnimation();
+    }
     if (_window && IsWindow(_window))
         InvalidateRect(_window, nullptr, TRUE);
 }
 
+void CAiTranslatePicker::SetPending()
+{
+    _pending = true;
+    _error = false;
+    _frame = 0;
+    _translations.assign(_items.size(), std::wstring{});
+    if (_window && IsWindow(_window))
+    {
+        StartAnimation();
+        InvalidateRect(_window, nullptr, FALSE);
+    }
+}
+
+void CAiTranslatePicker::SetTranslations(const std::vector<std::wstring> &translations)
+{
+    _translations = translations;
+    _translations.resize(_items.size());
+    _pending = false;
+    StopAnimation();
+    if (_window && IsWindow(_window))
+        InvalidateRect(_window, nullptr, TRUE);
+}
+
+void CAiTranslatePicker::StartAnimation()
+{
+    if (!_window || !IsWindow(_window))
+        return;
+    if (_timer == 0)
+        _timer = SetTimer(_window, kAnimationTimer, kAnimationIntervalMs, nullptr);
+}
+
+void CAiTranslatePicker::StopAnimation()
+{
+    if (_timer != 0 && _window && IsWindow(_window))
+        KillTimer(_window, kAnimationTimer);
+    _timer = 0;
+}
+
 void CAiTranslatePicker::Hide()
 {
+    StopAnimation();
     if (_window && IsWindow(_window))
         ShowWindow(_window, SW_HIDE);
 }
 
 void CAiTranslatePicker::Destroy()
 {
+    StopAnimation();
     if (_window && IsWindow(_window))
         DestroyWindow(_window);
     _window = nullptr;
     _items.clear();
+    _translations.clear();
     _status.clear();
 }
 
@@ -142,10 +194,13 @@ void CAiTranslatePicker::Paint(HDC dc, const RECT &bounds) const
     FillRect(dc, &all, background);
     DeleteObject(background);
     SetBkMode(dc, TRANSPARENT);
-    HFONT font =
-        CreateFontW(-Scale(16, dpi), 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS,
+    HFONT labelFont =
+        CreateFontW(-Scale(15, dpi), 0, 0, 0, FW_SEMIBOLD, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS,
                     CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, DEFAULT_PITCH | FF_SWISS, L"Microsoft YaHei UI");
-    HFONT oldFont = font ? static_cast<HFONT>(SelectObject(dc, font)) : nullptr;
+    HFONT bodyFont =
+        CreateFontW(-Scale(14, dpi), 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS,
+                    CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, DEFAULT_PITCH | FF_SWISS, L"Microsoft YaHei UI");
+    HFONT oldFont = labelFont ? static_cast<HFONT>(SelectObject(dc, labelFont)) : nullptr;
 
     SetTextColor(dc, RGB(166, 178, 202));
     RECT header{Scale(14, dpi), Scale(7, dpi), bounds.right - Scale(12, dpi), Scale(kHeaderHeight, dpi)};
@@ -162,6 +217,16 @@ void CAiTranslatePicker::Paint(HDC dc, const RECT &bounds) const
     {
         const int top = listTop + Scale(static_cast<int>(i) * kRowHeight, dpi);
         RECT row{Scale(8, dpi), top + Scale(1, dpi), bounds.right - Scale(8, dpi), top + Scale(kRowHeight - 1, dpi)};
+        RECT label = row;
+        RECT detail = row;
+        label.left += Scale(14, dpi);
+        label.right -= Scale(14, dpi);
+        label.top += Scale(5, dpi);
+        label.bottom = label.top + Scale(22, dpi);
+        detail.left = label.left;
+        detail.right = label.right;
+        detail.top = label.bottom;
+        detail.bottom = detail.top + Scale(22, dpi);
         if (i == _selected)
         {
             const HBRUSH highlight = CreateSolidBrush(RGB(44, 100, 214));
@@ -173,9 +238,54 @@ void CAiTranslatePicker::Paint(HDC dc, const RECT &bounds) const
         {
             SetTextColor(dc, RGB(230, 234, 243));
         }
-        RECT text = row;
-        text.left += Scale(14, dpi);
-        DrawTextW(dc, _items[i].c_str(), -1, &text, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+        if (labelFont)
+            SelectObject(dc, labelFont);
+        DrawTextW(dc, _items[i].c_str(), -1, &label,
+                  DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX | DT_END_ELLIPSIS);
+        if (bodyFont)
+            SelectObject(dc, bodyFont);
+
+        const std::wstring &translated = i < _translations.size() ? _translations[i] : std::wstring{};
+        if (_pending)
+        {
+            SetTextColor(dc, i == _selected ? RGB(224, 236, 255) : RGB(148, 176, 232));
+            const unsigned dots = _frame % 4;
+            std::wstring loading = L"译文生成中";
+            loading.append(dots, L'·');
+            loading.append(3 - dots, L' ');
+            DrawTextW(dc, loading.c_str(), -1, &detail, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+            // Moving pulse under the row makes progress visible even while the
+            // request has not streamed any language yet.
+            RECT track{detail.left, detail.bottom + Scale(1, dpi), detail.right, detail.bottom + Scale(3, dpi)};
+            const int trackWidth = track.right - track.left;
+            if (trackWidth > Scale(40, dpi))
+            {
+                const int segment = trackWidth / 3;
+                const int travel = (std::max)(1, trackWidth - segment);
+                const unsigned phase = _frame % 24;
+                const int offset = static_cast<int>((phase < 12 ? phase : 23 - phase) * travel / 12);
+                RECT trackBg = track;
+                const HBRUSH bg = CreateSolidBrush(i == _selected ? RGB(70, 118, 214) : RGB(47, 54, 72));
+                FillRect(dc, &trackBg, bg);
+                DeleteObject(bg);
+                RECT pulse{track.left + offset, track.top, track.left + offset + segment, track.bottom};
+                const HBRUSH bar = CreateSolidBrush(i == _selected ? RGB(210, 228, 255) : RGB(120, 164, 240));
+                FillRect(dc, &pulse, bar);
+                DeleteObject(bar);
+            }
+        }
+        else if (!translated.empty())
+        {
+            SetTextColor(dc, i == _selected ? RGB(255, 255, 255) : RGB(190, 216, 255));
+            DrawTextW(dc, translated.c_str(), -1, &detail,
+                      DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX | DT_END_ELLIPSIS);
+        }
+        else
+        {
+            SetTextColor(dc, _error ? RGB(255, 166, 166) : RGB(150, 160, 182));
+            const wchar_t *fallback = _error ? L"翻译失败，Enter 重试" : L"等待译文…";
+            DrawTextW(dc, fallback, -1, &detail, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+        }
     }
 
     const int footerTop = bounds.bottom - Scale(kFooterHeight, dpi);
@@ -192,8 +302,10 @@ void CAiTranslatePicker::Paint(HDC dc, const RECT &bounds) const
 
     if (oldFont)
         SelectObject(dc, oldFont);
-    if (font)
-        DeleteObject(font);
+    if (labelFont)
+        DeleteObject(labelFont);
+    if (bodyFont)
+        DeleteObject(bodyFont);
 }
 
 LRESULT CALLBACK CAiTranslatePicker::WindowProc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
@@ -222,8 +334,18 @@ LRESULT CALLBACK CAiTranslatePicker::WindowProc(HWND window, UINT message, WPARA
         EndPaint(window, &paint);
         return 0;
     }
+    if (message == WM_TIMER && self && wparam == kAnimationTimer)
+    {
+        if (self->_pending && self->Visible())
+        {
+            ++self->_frame;
+            InvalidateRect(window, nullptr, FALSE);
+        }
+        return 0;
+    }
     if (message == WM_NCDESTROY && self)
     {
+        self->StopAnimation();
         self->_window = nullptr;
         SetWindowLongPtrW(window, GWLP_USERDATA, 0);
     }

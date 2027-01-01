@@ -596,6 +596,10 @@ bool ClientNegotiatedAiTranslationDraft(uint64_t)
 {
     return g_ai_translation_draft_negotiated;
 }
+bool ClientNegotiatedAiTranslationDraftEdit(uint64_t)
+{
+    return g_ai_translation_draft_negotiated;
+}
 
 typing::Outlets &SessionOutlets()
 {

@@ -178,6 +178,11 @@ constexpr std::uint32_t AiTranslateRequest = 21;
 // translation. request_id is the flow generation; the Server clears only the
 // matching client/activation draft.
 constexpr std::uint32_t AiTranslateDraftCommitted = 22;
+// Main, negotiated AiTranslationDraftEdit: the TSF edited the staged draft in
+// place (punctuation, Backspace). pinyin_length is the UTF-16 code-unit count
+// and pinyin_string carries the complete replacement text for the same
+// client/activation draft; the Server ignores it unless its origin matches.
+constexpr std::uint32_t AiTranslateDraftText = 23;
 constexpr bool IsRouteDeactivation(std::uint32_t event_type)
 {
     return event_type == ClientDeactivated || event_type == ClientSuspended;

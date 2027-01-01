@@ -194,6 +194,25 @@ std::vector<std::wstring> PickerItems(const std::vector<std::string> &languages)
     }
     return items;
 }
+
+std::vector<std::wstring> PickerTranslations(
+    const std::vector<std::string> &languages,
+    const std::vector<std::pair<std::string, FanyImeAiTranslate::WireString>> &translations)
+{
+    std::vector<std::wstring> rows(languages.size());
+    for (std::size_t i = 0; i < languages.size(); ++i)
+    {
+        for (const auto &entry : translations)
+        {
+            if (entry.first == languages[i])
+            {
+                rows[i] = entry.second;
+                break;
+            }
+        }
+    }
+    return rows;
+}
 } // namespace
 
 // Reads the live document selection on the TSF UI thread. The caller already
@@ -403,6 +422,66 @@ bool CMetasequoiaIME::_IsAiDraftCompositionCurrent(const std::wstring *source) c
     return true;
 }
 
+bool CMetasequoiaIME::_IsAiDraftEditable() const
+{
+    return SupportsAiTranslationDraftEdit() && HostSettings::AiTranslation().enabled && _IsAiDraftCompositionCurrent();
+}
+
+HRESULT CMetasequoiaIME::_HandleAiDraftBackspace(TfEditCookie ec, _In_ ITfContext *pContext)
+{
+    const std::wstring draft = GlobalIme::word_for_creating_word;
+    if (draft.empty())
+        return S_OK;
+    std::size_t keep = draft.size() - 1;
+    if (keep > 0 && draft[keep] >= 0xDC00 && draft[keep] <= 0xDFFF && draft[keep - 1] >= 0xD800 &&
+        draft[keep - 1] <= 0xDBFF)
+        --keep;
+    const std::wstring next = draft.substr(0, keep);
+    if (next.empty())
+    {
+        const HRESULT hr = _HandleCancel(ec, pContext);
+        (void)SendAiTranslateDraftCommitted();
+        return hr;
+    }
+    FanyImeCreatingWord::Payload payload;
+    payload.word = next;
+    payload.display_preedit = next;
+    const HRESULT hr = _ApplyCreatingWordPayload(ec, pContext, payload);
+    if (SUCCEEDED(hr))
+        (void)SendAiTranslateDraftText(next);
+    return hr;
+}
+
+HRESULT CMetasequoiaIME::_HandleAiDraftPunctuation(TfEditCookie ec, _In_ ITfContext *pContext, UINT code, WCHAR wch)
+{
+    if (!_IsAiDraftEditable())
+        return S_FALSE;
+    const std::wstring draft = GlobalIme::word_for_creating_word;
+    std::wstring punctuation;
+    if (code == VK_DECIMAL)
+    {
+        punctuation = L".";
+    }
+    else if (wch != 0)
+    {
+        const WCHAR preceding = draft.empty() ? _GetPrecedingCharForSmartPunctuation(ec, pContext) : draft.back();
+        _PrepareNestPunctuation(pContext, wch, &ec, {});
+        punctuation = _ResolveSmartPunctuation(wch, preceding);
+        if (punctuation.empty())
+            punctuation.assign(1, wch);
+    }
+    if (punctuation.empty() || draft.size() + punctuation.size() > 80)
+        return S_OK;
+    const std::wstring next = draft + punctuation;
+    FanyImeCreatingWord::Payload payload;
+    payload.word = next;
+    payload.display_preedit = next;
+    const HRESULT hr = _ApplyCreatingWordPayload(ec, pContext, payload);
+    if (SUCCEEDED(hr))
+        (void)SendAiTranslateDraftText(next);
+    return hr;
+}
+
 bool CMetasequoiaIME::_BeginAiDraftTranslationFlow()
 {
     if (_aiFlow.IsActive() || !_IsAiDraftCompositionCurrent())
@@ -591,6 +670,7 @@ void CMetasequoiaIME::_StartAiTranslateRequest(uint64_t generation)
 {
     _aiPickerStatus = L"正在请求译文…";
     _aiPickerError = false;
+    _aiPicker.SetPending();
     _aiPicker.Update(_aiFlow.HighlightedIndex().value_or(0), _aiPickerStatus, false);
     if (_aiSourceWide.empty() || !SendAiTranslateRequest(generation, _aiSourceWide))
     {
@@ -779,6 +859,8 @@ void CMetasequoiaIME::_HandleAiTranslationPayload(uint64_t requestId, const std:
             _aiPicker.Update(_aiFlow.HighlightedIndex().value_or(0), _aiPickerStatus, true);
         return;
     }
+
+    _aiPicker.SetTranslations(PickerTranslations(_aiFlow.Languages(), decoded.translations));
 
     if (_aiDraftMode)
     {

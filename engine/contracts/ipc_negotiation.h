@@ -87,6 +87,9 @@ constexpr std::uint32_t AiTranslation = 1u << 27;
 // Optional: Server stages selected Chinese text as an uncommitted composition
 // draft and the client opens its target-language picker on the next bare Enter.
 constexpr std::uint32_t AiTranslationDraft = 1u << 28;
+// Optional: Main AiTranslateDraftText keeps the Server draft in step with
+// local punctuation/Backspace edits of the staged composition.
+constexpr std::uint32_t AiTranslationDraftEdit = 1u << 29;
 constexpr bool IsJapaneseModeShortcut(std::uint32_t key, std::uint32_t modifiers)
 {
     return key == 'R' && (modifiers & 7u) == 3u;

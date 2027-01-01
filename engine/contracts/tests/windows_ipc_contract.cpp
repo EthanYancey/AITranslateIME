@@ -48,6 +48,7 @@ int main()
     CHECK(FanyImePipeEventType::FullwidthPreferenceChanged == 20);
     CHECK(FanyImePipeEventType::AiTranslateRequest == 21);
     CHECK(FanyImePipeEventType::AiTranslateDraftCommitted == 22);
+    CHECK(FanyImePipeEventType::AiTranslateDraftText == 23);
     CHECK(FanyImeProtocol::InputStateShortcuts == (1u << 7));
     CHECK(FanyImeProtocol::TemporaryJapaneseLongVowel == (1u << 8));
     const auto receiptCaps = FanyImeProtocol::Capabilities | FanyImeProtocol::VoiceInsertReceipt;
@@ -93,6 +94,7 @@ int main()
     CHECK(FanyImeWorkerReplyType::MaxKnown == FanyImeWorkerReplyType::AiTranslationResult);
     CHECK(FanyImeProtocol::AiTranslation == (1u << 27));
     CHECK(FanyImeProtocol::AiTranslationDraft == (1u << 28));
+    CHECK(FanyImeProtocol::AiTranslationDraftEdit == (1u << 29));
     {
         using namespace FanyImeAiTranslate;
         const WireString french =

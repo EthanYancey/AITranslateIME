@@ -796,7 +796,7 @@ bool WritePipeHello(HANDLE hPipeHandle, UINT pipeRole)
                 FanyImeProtocol::VerbatimCandidate | FanyImeProtocol::JapaneseBracketCandidates |
                 FanyImeProtocol::LanguageSwitchTarget | FanyImeProtocol::HostSettingsSnapshot |
                 FanyImeProtocol::ServerLanguageSwitchHotkey | FanyImeProtocol::JapaneseScriptComposition |
-                FanyImeProtocol::AiTranslationDraft);
+                FanyImeProtocol::AiTranslationDraft | FanyImeProtocol::AiTranslationDraftEdit);
         BOOL ret = WriteFile(hPipeHandle, &hello, sizeof(hello), &bytesWritten, NULL);
         // Never authorize keys from merely writing a hello. An old Server
         // without negotiation times out into the existing raw-input fallback.
@@ -1321,6 +1321,12 @@ bool SupportsAiTranslationDraft()
            (negotiatedServerCapabilities & FanyImeProtocol::AiTranslationDraft) != 0;
 }
 
+bool SupportsAiTranslationDraftEdit()
+{
+    return hPipe && hPipe != INVALID_HANDLE_VALUE &&
+           (negotiatedServerCapabilities & FanyImeProtocol::AiTranslationDraftEdit) != 0;
+}
+
 bool SendAiTranslateRequest(std::uint64_t requestId, const std::wstring &source)
 {
     using namespace FanyImeAiTranslate;
@@ -1366,6 +1372,20 @@ bool SendAiTranslateDraftCommitted()
     }
     namedpipeData = {};
     return true;
+}
+
+bool SendAiTranslateDraftText(const std::wstring &text)
+{
+    if (!SupportsAiTranslationDraftEdit() || text.empty() || text.size() > 80 || text.find(L'\0') != std::wstring::npos)
+        return false;
+    namedpipeData = {};
+    namedpipeData.event_type = FanyImePipeEventType::AiTranslateDraftText;
+    namedpipeData.pinyin_length = static_cast<int>(text.size());
+    std::copy_n(text.data(), text.size(), namedpipeData.pinyin_string);
+    namedpipeData.pinyin_string[text.size()] = L'\0';
+    const bool sent = SendToNamedpipe(nullptr);
+    namedpipeData = {};
+    return sent;
 }
 
 void SendVoiceInsertReceipt(std::uint64_t receipt, bool accepted)

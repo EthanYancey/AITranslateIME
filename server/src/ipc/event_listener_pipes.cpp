@@ -688,6 +688,17 @@ void MainPipeClientThread(HANDLE clientPipe, uint64_t handlerId)
             AiTranslate::AiTranslateDraft().ClearFor(clientId, activation.epoch);
             continue;
         }
+        if (pipeData.event_type == FanyImePipeEventType::AiTranslateDraftText)
+        {
+            if (!ClientNegotiatedAiTranslationDraftEdit(clientId))
+                break;
+            if (pipeData.pinyin_length <= 0 || pipeData.pinyin_length > 127)
+                break;
+            AiTranslate::AiTranslateDraft().Replace(
+                clientId, activation.epoch,
+                std::wstring(pipeData.pinyin_string, static_cast<std::size_t>(pipeData.pinyin_length)));
+            continue;
+        }
 
         LogPipeEvent(L"main-pipe", pipeData.event_type, pipeData.keycode, pipeData.wch, pipeData.modifiers_down);
         switch (pipeData.event_type)

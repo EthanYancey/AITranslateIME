@@ -92,6 +92,8 @@ inline Decision Interpret(Awaiting awaiting, std::uint32_t replyType, const wcha
     case Awaiting::PunctuationCommit:
         if (transportDown)
             action = context.requestDelivered ? Action::DeliveryAmbiguous : Action::TransportFailed;
+        else if (restored())
+            action = Action::RestoreComposition;
         else if (replyType == Type::CommitExactText)
             action = Action::CommitExactText;
         else if (replyType == Type::Normal)

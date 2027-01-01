@@ -16,6 +16,7 @@ class DraftSession
 
     void Activate(std::uint64_t client_id, std::uint64_t activation_epoch);
     bool Append(std::uint64_t client_id, std::uint64_t activation_epoch, const std::wstring &part);
+    bool Replace(std::uint64_t client_id, std::uint64_t activation_epoch, const std::wstring &text);
     void ClearFor(std::uint64_t client_id, std::uint64_t activation_epoch);
     void ClearAll();
     std::wstring Text() const;
