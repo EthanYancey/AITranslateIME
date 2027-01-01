@@ -569,8 +569,6 @@ void CMetasequoiaIME::_CompleteLocalSessionReset(UINT resetToken)
 
 void CMetasequoiaIME::_RequestLocalSessionReset(_In_opt_ ITfContext *preferredContext, UINT resetToken)
 {
-    _AiDraftTrace(L"request local session reset token=" + std::to_wstring(resetToken) + L" composing=" +
-                  std::to_wstring(_IsComposing() != FALSE) + L" word=" + GlobalIme::word_for_creating_word);
     if (resetToken == 0 || !_focus.IsLocalResetOpen(resetToken))
     {
         return;

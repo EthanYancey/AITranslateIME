@@ -1730,8 +1730,6 @@ HRESULT CMetasequoiaIME::_ExecuteSmartPunctuationFallback(TfEditCookie ec, _In_ 
 
 STDAPI CMetasequoiaIME::OnCompositionTerminated(TfEditCookie ecWrite, _In_ ITfComposition *pComposition)
 {
-    _AiDraftTrace(L"composition terminated current=" + std::to_wstring(_IsCompositionCurrent(pComposition) != FALSE) +
-                  L" word=" + GlobalIme::word_for_creating_word);
     if (pComposition == nullptr || !_IsCompositionCurrent(pComposition))
     {
         DebugTsfIssue47(L"host-terminated-stale-composition", FANY_IME_NO_REQUEST_ID, 0, L'\0', 0, 0, -1,

@@ -139,7 +139,6 @@ VOID CMetasequoiaIME::_DeleteCandidateList(BOOL isForce, _In_opt_ ITfContext *pC
 
 HRESULT CMetasequoiaIME::_HandleComplete(TfEditCookie ec, _In_ ITfContext *pContext)
 {
-    _AiDraftTrace(L"handle complete word=" + GlobalIme::word_for_creating_word);
     g_toggleImeFallbackBuffer.clear();
     // The composition ends here, so the creating-word prefix must not survive
     // into the next one: a leftover word would be prepended to its preedit.
@@ -157,7 +156,6 @@ HRESULT CMetasequoiaIME::_HandleComplete(TfEditCookie ec, _In_ ITfContext *pCont
 HRESULT CMetasequoiaIME::_HandleCompleteCommitFirst(TfEditCookie ec, _In_ ITfContext *pContext,
                                                     bool requireSuccessfulEnd)
 {
-    _AiDraftTrace(L"handle complete commit first word=" + GlobalIme::word_for_creating_word);
     g_toggleImeFallbackBuffer.clear();
     // Same terminal cleanup as _HandleComplete: the accumulated word belongs to
     // the composition being finished, never to the next one.
@@ -181,7 +179,6 @@ HRESULT CMetasequoiaIME::_HandleCompleteCommitFirst(TfEditCookie ec, _In_ ITfCon
 
 HRESULT CMetasequoiaIME::_HandleCancel(TfEditCookie ec, _In_ ITfContext *pContext)
 {
-    _AiDraftTrace(L"handle cancel word=" + GlobalIme::word_for_creating_word);
     g_toggleImeFallbackBuffer.clear();
     GlobalIme::word_for_creating_word = L"";
     GlobalIme::pending_create_word_preedit.clear();
@@ -234,7 +231,6 @@ HRESULT CMetasequoiaIME::_HandleEscapeCancel(TfEditCookie ec, _In_ ITfContext *p
 // commit the stale word and spelling at the new caret.
 void CMetasequoiaIME::_ClearCreatingWordState()
 {
-    _AiDraftTrace(L"clear creating word state word=" + GlobalIme::word_for_creating_word);
     g_toggleImeFallbackBuffer.clear();
     GlobalIme::word_for_creating_word.clear();
     GlobalIme::pending_create_word_preedit.clear();
@@ -610,11 +606,6 @@ HRESULT CMetasequoiaIME::_HandleCancelVoiceComposition(TfEditCookie ec, _In_ ITf
 HRESULT CMetasequoiaIME::_HandleCompositionInput(TfEditCookie ec, _In_ ITfContext *pContext, WCHAR wch,
                                                  uint64_t requestId)
 {
-    _AiDraftTrace(
-        L"composition input wch=" + std::to_wstring(wch) + L" word=" + GlobalIme::word_for_creating_word +
-        L" presenter=" + std::to_wstring(_pCandidateListUIPresenter != nullptr) + L" mode=" +
-        std::to_wstring(static_cast<int>(_candidateMode)) + L" vkey=" +
-        std::to_wstring(_pCompositionProcessorEngine ? _pCompositionProcessorEngine->GetVirtualKeyLength() : 0));
     HRESULT workerResult = S_OK;
     ITfRange *pRangeComposition = nullptr;
     TF_SELECTION tfSelection;
@@ -1308,10 +1299,6 @@ HRESULT CMetasequoiaIME::_HandleApplyCompositionRestore(TfEditCookie ec, _In_ IT
 
 HRESULT CMetasequoiaIME::_HandleCompositionBackspace(TfEditCookie ec, _In_ ITfContext *pContext, uint64_t requestId)
 {
-    _AiDraftTrace(
-        L"backspace handler composing=" + std::to_wstring(_IsComposing() != FALSE) + L" vkey=" +
-        std::to_wstring(_pCompositionProcessorEngine ? _pCompositionProcessorEngine->GetVirtualKeyLength() : 0) +
-        L" word=" + GlobalIme::word_for_creating_word + L" editable=" + std::to_wstring(_IsAiDraftEditable()));
     HRESULT workerResult = S_OK;
     ITfRange *pRangeComposition = nullptr;
     TF_SELECTION tfSelection;
@@ -1752,12 +1739,6 @@ HRESULT CMetasequoiaIME::_HandleCompositionPunctuation(TfEditCookie ec, _In_ ITf
 {
     HRESULT hr = S_OK;
 
-    _AiDraftTrace(
-        L"punctuation handler composing=" + std::to_wstring(_IsComposing() != FALSE) + L" vkey=" +
-        std::to_wstring(_pCompositionProcessorEngine ? _pCompositionProcessorEngine->GetVirtualKeyLength() : 0) +
-        L" word=" + GlobalIme::word_for_creating_word + L" editable=" + std::to_wstring(_IsAiDraftEditable()) +
-        L" code=" + std::to_wstring(code) + L" wch=" + std::to_wstring(wch));
-
     if (!prefetchedVerbatim && _IsAiDraftEditable())
         return _HandleAiDraftPunctuation(ec, pContext, code, wch);
 
@@ -2127,13 +2108,6 @@ HRESULT CMetasequoiaIME::_InvokeKeyHandler(_In_ ITfContext *pContext, UINT code,
                                            uint64_t expectedFocusToken, uint64_t deferredReplayToken,
                                            UINT commitReplyMessage, ULONGLONG commitReplyDeadlineTick)
 {
-    _AiDraftTrace(
-        L"invoke code=" + std::to_wstring(code) + L" wch=" + std::to_wstring(wch) + L" cat=" +
-        std::to_wstring(static_cast<int>(keyState.Category)) + L" fn=" +
-        std::to_wstring(static_cast<int>(keyState.Function)) + L" req=" + std::to_wstring(requestId) + L" compose=" +
-        std::to_wstring(_IsComposing() != FALSE) + L" vkey=" +
-        std::to_wstring(_pCompositionProcessorEngine ? _pCompositionProcessorEngine->GetVirtualKeyLength() : 0) +
-        L" word=" + GlobalIme::word_for_creating_word);
     flags;
 
     CKeyHandlerEditSession *pEditSession = nullptr;
