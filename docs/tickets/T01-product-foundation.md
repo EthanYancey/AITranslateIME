@@ -4,7 +4,7 @@
 
 ## 范围
 
-- 新建私有仓库 `EthanYancey/AITranslateIME`，基线上游 `develop` 保留完整提交历史与 GPL-3.0 文件。
+- 新建私有仓库 `EthanYancey/AITranslateIME-Windows`，基线上游 `develop` 保留完整提交历史与 GPL-3.0 文件。
 - README 标注上游基座、上游 README 路径及 Valve 声明。
 - 根 `AGENTS.md` 收紧为不超过 21 行；上游协作规则移到开发文档并保留可查。
 - 安装文档明确 TSF DLL、程序本体和可修改数据目录的边界；安装向导文案与检查同步。

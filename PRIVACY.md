@@ -56,4 +56,4 @@ An interactive uninstall asks whether to delete the user data as well and defaul
 
 Metasequoia IME does not sell or share personal data, and installing or using it does not create an account. If a future release adds another network-backed feature, this notice must be updated before that feature ships.
 
-Security or privacy concerns should be reported privately at <https://github.com/EthanYancey/AITranslateIME/security/advisories/new>.
+Security or privacy concerns should be reported privately at <https://github.com/EthanYancey/AITranslateIME-Windows/security/advisories/new>.

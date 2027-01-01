@@ -6,7 +6,7 @@ AITranslateIME 的生产签名目标是 [SignPath Foundation](https://signpath.o
 
 ## 1. 申请前仓库条件
 
-- 仓库公开、许可证为 GPL-3.0：<https://github.com/EthanYancey/AITranslateIME>。
+- 仓库公开、许可证为 GPL-3.0：<https://github.com/EthanYancey/AITranslateIME-Windows>。
 - 首页与发布页使用 “Code signing policy” 标题，包含 SignPath 要求的标准声明。
 - 代码签名政策：[docs/code-signing-policy.md](../code-signing-policy.md)。
 - 隐私政策：[PRIVACY.md](../../PRIVACY.md)。
@@ -18,11 +18,11 @@ AITranslateIME 的生产签名目标是 [SignPath Foundation](https://signpath.o
 
 通过 <https://signpath.org/apply> 提交 SignPath.io 免费 OSS 订阅申请，填写：
 
-- GitHub repository: `https://github.com/EthanYancey/AITranslateIME`
+- GitHub repository: `https://github.com/EthanYancey/AITranslateIME-Windows`
 - Project name / slug: 建议 `AITranslateIME` / `aitranslateime`（以 SignPath 后台实际分配为准）
 - License: GPL-3.0
-- Code signing policy: `https://github.com/EthanYancey/AITranslateIME/blob/main/docs/code-signing-policy.md`
-- Privacy policy: `https://github.com/EthanYancey/AITranslateIME/blob/main/PRIVACY.md`
+- Code signing policy: `https://github.com/EthanYancey/AITranslateIME-Windows/blob/main/docs/code-signing-policy.md`
+- Privacy policy: `https://github.com/EthanYancey/AITranslateIME-Windows/blob/main/PRIVACY.md`
 - Approver: GitHub `@EthanYancey`
 - 说明本仓库是 `metasequoiaime/msime-windows` 的 GPL-3.0 派生 fork，已发布并公开维护，新增 AITranslateIME 实时翻译、AI 翻译设置与 Dota 2 行业词表。
 
@@ -43,22 +43,22 @@ AITranslateIME 的生产签名目标是 [SignPath Foundation](https://signpath.o
 
 ```bash
 gh variable set WINDOWS_SIGNING_PROVIDER \
-  -R EthanYancey/AITranslateIME --body signpath
+  -R EthanYancey/AITranslateIME-Windows --body signpath
 gh variable set SIGNPATH_ORGANIZATION_ID \
-  -R EthanYancey/AITranslateIME --body '<SignPath organization id>'
+  -R EthanYancey/AITranslateIME-Windows --body '<SignPath organization id>'
 gh variable set SIGNPATH_PROJECT_SLUG \
-  -R EthanYancey/AITranslateIME --body '<project slug>'
+  -R EthanYancey/AITranslateIME-Windows --body '<project slug>'
 gh variable set SIGNPATH_SIGNING_POLICY_SLUG \
-  -R EthanYancey/AITranslateIME --body release-signing
+  -R EthanYancey/AITranslateIME-Windows --body release-signing
 gh secret set SIGNPATH_TOKEN \
-  -R EthanYancey/AITranslateIME --body '<SignPath API token>'
+  -R EthanYancey/AITranslateIME-Windows --body '<SignPath API token>'
 ```
 
 配置后可由仓库所有者核对名称（不要输出 secret 值）：
 
 ```bash
-gh variable list -R EthanYancey/AITranslateIME
-gh secret list -R EthanYancey/AITranslateIME
+gh variable list -R EthanYancey/AITranslateIME-Windows
+gh secret list -R EthanYancey/AITranslateIME-Windows
 ```
 
 ## 4. Test signing 预检（不发布）
@@ -67,7 +67,7 @@ gh secret list -R EthanYancey/AITranslateIME
 
 ```bash
 gh workflow run release.yml \
-  -R EthanYancey/AITranslateIME --ref main -f test_signing=true
+  -R EthanYancey/AITranslateIME-Windows --ref main -f test_signing=true
 ```
 
 该路径会：
@@ -84,12 +84,12 @@ gh workflow run release.yml \
 2. 由仓库所有者创建指向该完整 commit SHA 的 draft Release，例如：
    ```bash
    gh release create v0.9.3 --draft --target <full-40-char-sha> \
-     -R EthanYancey/AITranslateIME --title 'AITranslateIME v0.9.3'
+     -R EthanYancey/AITranslateIME-Windows --title 'AITranslateIME v0.9.3'
    ```
 3. 触发生产签名：
    ```bash
    gh workflow run release.yml \
-     -R EthanYancey/AITranslateIME --ref main -f tag=v0.9.3
+     -R EthanYancey/AITranslateIME-Windows --ref main -f tag=v0.9.3
    ```
 4. workflow 会验证 tag/版本/commit 在 `main` 上，提交 payload 和 installer 给 SignPath `release-signing` policy。仓库所有者需在 SignPath 中分别批准两次签名请求。
 5. 签名返回后 workflow 会验证每个签名、生成 attestation，并把安装器、product manifest 与 SHA-256 发布到 GitHub Release。MSIME-Web/msime.app 通知步骤只对上游 `metasequoiaime/MSIME-Windows` 启用，本 fork 不触发。

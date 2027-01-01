@@ -28,7 +28,7 @@ files under [`installer/signpath/`](../installer/signpath/).
 
 ## Source repository
 
-- Repository: <https://github.com/EthanYancey/AITranslateIME>
+- Repository: <https://github.com/EthanYancey/AITranslateIME-Windows>
 - License: GPL-3.0 ([`LICENSE`](../LICENSE)); third-party notices are in
   [`THIRD_PARTY_NOTICES.txt`](../THIRD_PARTY_NOTICES.txt)
 - Default and release branch: `main`
@@ -95,5 +95,5 @@ is not represented as a SignPath Foundation-signed build.
 ## Reporting a problem
 
 To report a signed binary that you believe was not built by this process, or another security/privacy issue, open a
-private report at <https://github.com/EthanYancey/AITranslateIME/security/advisories/new>. You can also report a
+private report at <https://github.com/EthanYancey/AITranslateIME-Windows/security/advisories/new>. You can also report a
 suspected misuse of a SignPath Foundation certificate to <support@signpath.io> with a concise report and evidence.
