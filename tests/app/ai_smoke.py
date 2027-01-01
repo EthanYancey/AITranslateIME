@@ -40,7 +40,7 @@ def main():
     sys.stdout.reconfigure(encoding='utf-8')
     parser = argparse.ArgumentParser()
     parser.add_argument('--host', choices=('edit', 'edge'), default=os.environ.get('AITRANSLATE_SMOKE_HOST', 'edit'))
-    parser.add_argument('--case', choices=('nihao-down', 'ceshi-first'),
+    parser.add_argument('--case', choices=('nihao-down', 'ceshi-first', 'ceshi-edit'),
                         default=os.environ.get('AITRANSLATE_SMOKE_CASE', 'nihao-down'))
     args = parser.parse_args()
     sys.path.insert(0, str(REPO / 'tests' / 'app'))
@@ -163,8 +163,9 @@ def main():
             raise RuntimeError('测试窗口没有加载 AITranslateIME：' + json.dumps(snapshot(), ensure_ascii=False))
         host.clear()
 
-        input_text = 'ceshi' if args.case == 'ceshi-first' else 'nihao'
-        required_candidate = '测试' if args.case == 'ceshi-first' else None
+        ceshi_case = args.case in ('ceshi-first', 'ceshi-edit')
+        input_text = 'ceshi' if ceshi_case else 'nihao'
+        required_candidate = '测试' if ceshi_case else None
         host.keys(input_text)
         state, ready = wait_state(
             lambda now: now.get('raw') == input_text and len(now.get('candidates', [])) >= 2 and
@@ -194,6 +195,22 @@ def main():
         if not step('candidate-enter', no_raw, f'text after first Enter={after_pick["text"]!r}', after_pick):
             raise RuntimeError('第一次回车把原始拼音提交进了宿主')
 
+        if args.case == 'ceshi-edit':
+            host.keys(',')
+            time.sleep(0.5)
+            comma_state = snapshot()
+            report['snapshots']['after-comma'] = comma_state
+            comma_ok = comma_state['text'] in ('测试，', '测试,')
+            step('draft-punctuation', comma_ok, f'text after comma={comma_state["text"]!r}', comma_state)
+            host.keys('<backspace>')
+            time.sleep(0.5)
+            back_state = snapshot()
+            report['snapshots']['after-backspace'] = back_state
+            back_ok = back_state['text'] == '测试'
+            step('draft-backspace', back_ok, f'text after Backspace={back_state["text"]!r}', back_state)
+            if not (comma_ok and back_ok):
+                raise RuntimeError('草稿中的标点或 Backspace 编辑未生效')
+
         host.keys('<enter>')
         picker_up = test_apps.wait_until(lambda: snapshot()['picker_visible'], 3.0, 0.05)
         picker_state = snapshot()
@@ -207,7 +224,7 @@ def main():
         if not step('translation-request', request_ok, f'mock requests={len(server.requests)}'):
             raise RuntimeError('语种下拉打开后没有向配置的端点发出翻译请求')
 
-        if args.case == 'ceshi-first':
+        if args.case in ('ceshi-first', 'ceshi-edit'):
             expected_target = 'Hello'
             host.keys('<enter>')
         else:

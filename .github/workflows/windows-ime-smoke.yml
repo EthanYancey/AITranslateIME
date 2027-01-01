@@ -25,13 +25,14 @@ on:
           - edge
           - edit
       smoke_case:
-        description: Input scenario (nihao-down or ceshi-first)
+        description: Input scenario (nihao-down, ceshi-first, or ceshi-edit)
         required: true
         default: 'nihao-down'
         type: choice
         options:
           - nihao-down
           - ceshi-first
+          - ceshi-edit
       trust_certificate:
         description: Import detached certificate first (only for legacy installers built before auto-trust)
         required: false
