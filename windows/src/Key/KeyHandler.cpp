@@ -606,6 +606,11 @@ HRESULT CMetasequoiaIME::_HandleCancelVoiceComposition(TfEditCookie ec, _In_ ITf
 HRESULT CMetasequoiaIME::_HandleCompositionInput(TfEditCookie ec, _In_ ITfContext *pContext, WCHAR wch,
                                                  uint64_t requestId)
 {
+    _AiDraftTrace(
+        L"composition input wch=" + std::to_wstring(wch) + L" word=" + GlobalIme::word_for_creating_word +
+        L" presenter=" + std::to_wstring(_pCandidateListUIPresenter != nullptr) + L" mode=" +
+        std::to_wstring(static_cast<int>(_candidateMode)) + L" vkey=" +
+        std::to_wstring(_pCompositionProcessorEngine ? _pCompositionProcessorEngine->GetVirtualKeyLength() : 0));
     HRESULT workerResult = S_OK;
     ITfRange *pRangeComposition = nullptr;
     TF_SELECTION tfSelection;
@@ -1214,17 +1219,21 @@ HRESULT CMetasequoiaIME::_ApplyCreatingWordPayload(TfEditCookie ec, _In_ ITfCont
         }
         // The raw spelling is gone but the accumulated word is still part of the
         // composition (Ctrl+Backspace deleted the last unit): show the word
-        // alone. Only the stale local candidate list is dropped -- ending the
-        // presenter here would send HideCandidateWnd, which resets the very
-        // Server composition this payload preserves; the Server owns its window
-        // (taken down after a deletion, kept with the word alone after Esc).
+        // alone. An AI draft owns the composition independently of the typing
+        // session, so its stale presenter must go; leaving it made the next
+        // pinyin letter finalize and cancel this draft. Upstream creating-word
+        // state keeps the stale list cleared without HideCandidateWnd, which
+        // would reset the very Server composition that payload preserves.
         if (_pCandidateListUIPresenter)
         {
-            _pCandidateListUIPresenter->_ClearList();
+            if (_IsAiDraftCompositionCurrent())
+                _DeleteCandidateList(FALSE, pContext);
+            else
+                _pCandidateListUIPresenter->_ClearList();
         }
         // The raw spelling is gone, so the candidate page no longer owns any
-        // key. A stale candidate mode made punctuation and Backspace classify
-        // as candidate-list actions instead of editing the staged draft.
+        // key. A stale candidate mode made punctuation, Backspace and the next
+        // pinyin letter act as candidate-list actions instead of draft editing.
         _candidateMode = CANDIDATE_NONE;
         _isCandidateWithWildcard = FALSE;
         if (GlobalSettings::getTsfPreeditStyle() == GlobalSettings::TsfPreeditStyle::Empty)
@@ -2114,6 +2123,13 @@ HRESULT CMetasequoiaIME::_InvokeKeyHandler(_In_ ITfContext *pContext, UINT code,
                                            uint64_t expectedFocusToken, uint64_t deferredReplayToken,
                                            UINT commitReplyMessage, ULONGLONG commitReplyDeadlineTick)
 {
+    _AiDraftTrace(
+        L"invoke code=" + std::to_wstring(code) + L" wch=" + std::to_wstring(wch) + L" cat=" +
+        std::to_wstring(static_cast<int>(keyState.Category)) + L" fn=" +
+        std::to_wstring(static_cast<int>(keyState.Function)) + L" req=" + std::to_wstring(requestId) + L" compose=" +
+        std::to_wstring(_IsComposing() != FALSE) + L" vkey=" +
+        std::to_wstring(_pCompositionProcessorEngine ? _pCompositionProcessorEngine->GetVirtualKeyLength() : 0) +
+        L" word=" + GlobalIme::word_for_creating_word);
     flags;
 
     CKeyHandlerEditSession *pEditSession = nullptr;

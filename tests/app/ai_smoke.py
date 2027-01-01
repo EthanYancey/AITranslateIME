@@ -222,6 +222,20 @@ def main():
             if not step('draft-punctuation', comma_ok, f'text after comma={comma_state["text"]!r}', comma_state):
                 raise RuntimeError('草稿中的标点没有生效')
 
+            host.keys('<backspace>')
+            time.sleep(0.5)
+            back_state = snapshot()
+            report['snapshots']['after-backspace'] = back_state
+            if not step('draft-backspace', back_state['text'] == '测试',
+                        f'text after Backspace={back_state["text"]!r}', back_state):
+                raise RuntimeError('草稿中的 Backspace 没有删除标点')
+            host.keys(',')
+            time.sleep(0.5)
+            again_state = snapshot()
+            if not step('draft-punctuation-again', again_state['text'] in ('测试，', '测试,'),
+                        f'text after second comma={again_state["text"]!r}', again_state):
+                raise RuntimeError('草稿中的第二次标点没有生效')
+
             # Continue the same draft with a second pinyin word. The comma must
             # survive: it proves the Server draft stayed in step with the local
             # punctuation edit before the next candidate selection.
@@ -249,9 +263,8 @@ def main():
             host.keys('<backspace>')
             time.sleep(0.5)
             second_back = snapshot()
-            report['snapshots']['after-backspace'] = second_back
-            if not step('draft-backspace', second_back['text'] == '测试，你好',
-                        f'text after first Backspace={second_back["text"]!r}', second_back):
+            if not step('draft-second-backspace', second_back['text'] == '测试，你好',
+                        f'text after third Backspace={second_back["text"]!r}', second_back):
                 raise RuntimeError('草稿中的 Backspace 没有删除标点')
             host.keys('<backspace>')
             time.sleep(0.5)

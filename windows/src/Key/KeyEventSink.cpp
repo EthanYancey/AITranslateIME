@@ -1263,6 +1263,11 @@ CMetasequoiaIME::KeyDownDispatchResult CMetasequoiaIME::_DispatchKeyDown(
     _In_opt_ const UINT *modifiersDown, _In_opt_ const _KEYSTROKE_STATE *prevalidatedKeyState, bool canDefer,
     uint64_t expectedFocusGeneration, uint64_t deferredReplayToken)
 {
+    if (static_cast<UINT>(wParam) == VK_BACK)
+        _AiDraftTrace(L"dispatch backspace enter prevalidated=" + std::to_wstring(prevalidatedKeyState != nullptr) +
+                      L" canDefer=" + std::to_wstring(canDefer) + L" replay=" + std::to_wstring(deferredReplayToken) +
+                      L" compose=" + std::to_wstring(_IsComposing() != FALSE) + L" word=" +
+                      GlobalIme::word_for_creating_word);
     if (pContext == nullptr || pIsEaten == nullptr)
     {
         return KeyDownDispatchResult::Complete;
