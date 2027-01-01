@@ -18,7 +18,7 @@
 | 什么时候出 | 合进 `main` 时 | 每周一、三、六，或手动触发 | 每次向特性分支 push、每个开向 develop 的 PR |
 | 构建来源 | `main`，经发布流程筛选 | `develop` 的 HEAD，无人筛选 | 你的分支 |
 | 签名证书 | 真实代码签名证书或 SignPath | 固定自签名证书，私钥在仓库 secret | 每次运行现场生成 |
-| 用户要导入几次信任 | 0 | **1 次，之后不用再导** | **每换一次构建导一次** |
+| 用户要导入几次信任 | 0 | **1 次，之后不用再导** | **0（安装器自动导入随包证书）** |
 | 版本号 | `0.7.1` | `0.7.1-nightly.<日期>.<commit>` | `0.7.1-dev.<日期>.<commit>` |
 | 更新检查 | 提示升级 | 不提示 | 不提示 |
 | 稳定性承诺 | 有，出问题会修 | **无**，可能损坏配置或数据 | **无**，仅供验证 |
@@ -42,13 +42,13 @@
 
 ## Dev build
 
-`dev-build.yml` workflow 给没有本地工具链的贡献者出可安装的包。触发见 [CONTRIBUTING.md](../CONTRIBUTING.md#没有本地工具链时dev-build-workflow)。签名证书由 `sign-dev-build.ps1` 在 runner 上现场生成，subject 固定为 `CN=Metasequoia IME Dev Build Code Signing`，私钥只在 runner 内存里存在一次构建；公钥 `.cer` 随 artifact 分发，用户用 `import-dev-trust.ps1` 导入本机受信任存储（按 subject 清旧导新，重复构建不会膨胀存储）。
+`dev-build.yml` workflow 给没有本地工具链的贡献者出可安装的包。触发见 [CONTRIBUTING.md](../CONTRIBUTING.md#没有本地工具链时dev-build-workflow)。签名证书由 `sign-dev-build.ps1` 在 runner 上现场生成，subject 固定为 `CN=Metasequoia IME Dev Build Code Signing`，私钥只在 runner 内存里存在一次构建；公钥 `.cer` 也会随 artifact 保留作排查用途。
 
-AITranslateIME 私有仓在 `workflow_dispatch` 额外接受 `release_version=MAJOR.MINOR.PATCH`：它让 TSF、Server、设置页和安装器统一写入正式版本号，可用该产物发布 GitHub 正式 Release。此路径仍使用 runner 自签名证书和 `import-dev-trust.ps1`；在上游 CA/SignPath 凭据接入前，正式版本号不等于 CA 签名。
+AITranslateIME 私有仓在 `workflow_dispatch` 额外接受 `release_version=MAJOR.MINOR.PATCH`：它让 TSF、Server、设置页和安装器统一写入正式版本号，可用该产物发布 GitHub 正式 Release。官方安装器由 `Compile-Installer.ps1 -AutoTrustDevCertificate` 构建：证书嵌入安装包，安装器在 `PrepareToInstall` 中自动导入 Root 与 TrustedPublisher，用户不需要手工运行脚本；在上游 CA/SignPath 凭据接入前，正式版本号不等于 CA 签名。
 
 - `sign-dev-build.ps1` 复用同一次运行早先创建的证书，所以包内二进制和安装包总在同一签名下；复用的依据是本次运行写在 `RUNNER_TEMP` 里的指纹标记，不按 subject 猜，机器上残留的旧证书不会被误用。`DEV_CERT_PATH` 指出 `.cer` 的导出位置
-- 证书有效期 90 天：artifact 只留 7 天，但用户可能下载到本地后放很久才装，而安装器校验的是签名时刻证书是否有效；`import-dev-trust.ps1` 会打印这张 `.cer` 自带的到期时间，发现已过期就直接退出，不往受信任存储里写
-- `import-dev-trust.ps1` 也随 artifact 分发，用户解压后在管理员 PowerShell 里直接跑
+- 证书有效期 90 天：安装器自动导入的证书过期后需换新构建；单独使用 `dev-server` artifact 或手工安装旧版时才需要 `import-dev-trust.ps1`
+- `import-dev-trust.ps1` 仍随 artifact 分发，作为排查或非安装器路径的手工兜底；`dev-installer` 的安装器已自动信任证书
 - 版本号带 `-dev.<日期>.<commit>`，由 `scripts/dev-build-version.py` 从 `version.txt` 派生；设置页的更新检查会剥掉 `-dev` 后缀做数字比较，dev 包不会提示升级
 - 不要把这两个脚本接进 release 路径：正式发布的签名在 `scripts/ci/sign-binaries.ps1` 或 SignPath，两套互不相干
 

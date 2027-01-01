@@ -25,5 +25,5 @@ AITranslateIME 的 Windows 与 macOS 仓库共享同一份产品交互契约，�
 
 ## 当前验收状态
 
-- Windows：v0.9.1 对照 macOS 已验证链路，修复 v0.9.0 候选态裸回车未映射到 Server 高亮候选提交、以及 AI 关闭时 TSF 仍改走候选回复路径的问题；Windows x64/Win32、Server 与自动化结果见 [v0.9.1 发布说明](../releases/v0.9.1.md)。Windows 11 记事本、Chromium 与 Dota 2 实机人工验收仍需用户执行，自动化结果不记作实机 PASS。
+- Windows：v0.9.2 起安装器自动信任随包证书，不再需要手工 PowerShell；全新 Windows runner 只运行安装器后，Edge/Chromium 真实 TSF 闭环 7/7 通过，见 [v0.9.2 发布说明](../releases/v0.9.2.md)。v0.9.1 的候选回车与草稿链路修正保留；Windows 11 真机与 Dota 2 人工验收仍需单独记录，自动化结果不替代游戏内验收。
 - macOS：v0.9.0 已在 macOS 本机完成真实输入法注册与 TextEdit 闭环验收，详见 macOS 仓库 [实现与验收记录](https://github.com/EthanYancey/AITranslateIME-MacOS/blob/main/docs/AITRANSLATEIME-MACOS.md)。

@@ -51,6 +51,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           INSTALLER_VERSION: ${{ inputs.installer_version }}
           INSTALLER_RUN_ID: ${{ inputs.installer_run_id }}
+          TRUST_CERTIFICATE: ${{ inputs.trust_certificate }}
         run: |
           $ErrorActionPreference = 'Stop'
           $dir = Join-Path $env:RUNNER_TEMP 'aitranslate-installer'
@@ -65,13 +66,16 @@ jobs:
           $installer = Get-ChildItem -LiteralPath $dir -Recurse -Filter "MetasequoiaIME_Setup_v$($env:INSTALLER_VERSION).exe" | Select-Object -First 1
           $certificate = Get-ChildItem -LiteralPath $dir -Recurse -Filter 'dev-build.cer' | Select-Object -First 1
           $trust = Get-ChildItem -LiteralPath $dir -Recurse -Filter 'import-dev-trust.ps1' | Select-Object -First 1
-          if (-not $installer -or -not $certificate -or -not $trust) {
+          if (-not $installer) {
             Get-ChildItem -LiteralPath $dir -Recurse | Format-Table FullName, Length
             throw 'Installer artifact is incomplete'
           }
           "INSTALLER_EXE=$($installer.FullName)" >> $env:GITHUB_ENV
-          "INSTALLER_CER=$($certificate.FullName)" >> $env:GITHUB_ENV
-          "INSTALLER_TRUST=$($trust.FullName)" >> $env:GITHUB_ENV
+          if ($env:TRUST_CERTIFICATE -eq 'true' -and (-not $certificate -or -not $trust)) {
+            throw 'Detached certificate/import script missing for legacy installers'
+          }
+          if ($certificate) { "INSTALLER_CER=$($certificate.FullName)" >> $env:GITHUB_ENV }
+          if ($trust) { "INSTALLER_TRUST=$($trust.FullName)" >> $env:GITHUB_ENV }
 
       - name: Trust build certificate
         if: ${{ inputs.trust_certificate }}
