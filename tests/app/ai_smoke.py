@@ -219,15 +219,46 @@ def main():
             comma_state = snapshot()
             report['snapshots']['after-comma'] = comma_state
             comma_ok = comma_state['text'] in ('测试，', '测试,')
-            step('draft-punctuation', comma_ok, f'text after comma={comma_state["text"]!r}', comma_state)
+            if not step('draft-punctuation', comma_ok, f'text after comma={comma_state["text"]!r}', comma_state):
+                raise RuntimeError('草稿中的标点没有生效')
+
+            # Continue the same draft with a second pinyin word. The comma must
+            # survive: it proves the Server draft stayed in step with the local
+            # punctuation edit before the next candidate selection.
+            host.keys('nihao')
+            second_state, second_ready = wait_state(
+                lambda now: now.get('raw') == 'nihao' and any(
+                    item.get('text') == '你好' for item in now.get('candidates', [])), 4.0)
+            second_candidates = [item.get('text', '') for item in second_state.get('candidates', [])]
+            if not step('draft-second-candidate-list', second_ready,
+                        f'raw={second_state.get("raw")!r}, candidates={second_candidates[:6]}', snapshot()):
+                raise RuntimeError('草稿中的第二个词没有出现候选')
+            host.keys('<enter>')
+            time.sleep(0.7)
+            second_pick = snapshot()
+            report['snapshots']['after-second-candidate-enter'] = second_pick
+            if not step('draft-second-candidate-enter', second_pick['text'] == '测试，你好',
+                        f'text after second candidate Enter={second_pick["text"]!r}', second_pick):
+                raise RuntimeError('草稿中的逗号或第二个候选没有接在原文后面')
+            host.keys(',')
+            time.sleep(0.5)
+            second_comma = snapshot()
+            if not step('draft-second-punctuation', second_comma['text'] in ('测试，你好，', '测试，你好,'),
+                        f'text after second comma={second_comma["text"]!r}', second_comma):
+                raise RuntimeError('第二个词后的标点没有进入草稿')
             host.keys('<backspace>')
             time.sleep(0.5)
-            back_state = snapshot()
-            report['snapshots']['after-backspace'] = back_state
-            back_ok = back_state['text'] == '测试'
-            step('draft-backspace', back_ok, f'text after Backspace={back_state["text"]!r}', back_state)
-            if not (comma_ok and back_ok):
-                raise RuntimeError('草稿中的标点或 Backspace 编辑未生效')
+            second_back = snapshot()
+            report['snapshots']['after-backspace'] = second_back
+            if not step('draft-backspace', second_back['text'] == '测试，你好',
+                        f'text after first Backspace={second_back["text"]!r}', second_back):
+                raise RuntimeError('草稿中的 Backspace 没有删除标点')
+            host.keys('<backspace>')
+            time.sleep(0.5)
+            third_back = snapshot()
+            if not step('draft-backspace-character', third_back['text'] == '测试，你',
+                        f'text after second Backspace={third_back["text"]!r}', third_back):
+                raise RuntimeError('草稿中的 Backspace 没有删除最后一个字符')
 
         host.keys('<enter>')
         picker_up = test_apps.wait_until(lambda: snapshot()['picker_visible'], 3.0, 0.05)

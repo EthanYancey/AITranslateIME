@@ -390,6 +390,18 @@ void TestDraftSession()
 
     CHECK(!draft.Append(11, 22, L"bad\nline"));
     CHECK(!draft.Append(11, 22, std::wstring(AiTranslate::DraftSession::kMaxDraftUnits + 1, L'x')));
+
+    draft.Activate(11, 23);
+    CHECK(draft.Append(11, 23, L"\u6d4b\u8bd5"));
+    CHECK(draft.Replace(11, 23, L"\u6d4b\u8bd5\uff0c"));
+    CHECK(draft.Text() == L"\u6d4b\u8bd5\uff0c");
+    CHECK(!draft.Replace(11, 24, L"other"));
+    CHECK(draft.Text() == L"\u6d4b\u8bd5\uff0c");
+    CHECK(!draft.Replace(11, 23, L"bad\nline"));
+    CHECK(!draft.Replace(11, 23, L""));
+    CHECK(!draft.Replace(11, 23, std::wstring(AiTranslate::DraftSession::kMaxDraftUnits + 1, L'x')));
+    CHECK(draft.Replace(11, 23, L"\u6d4b\u8bd5"));
+    CHECK(draft.Text() == L"\u6d4b\u8bd5");
     draft.ClearAll();
     CHECK(draft.Text().empty());
 }
