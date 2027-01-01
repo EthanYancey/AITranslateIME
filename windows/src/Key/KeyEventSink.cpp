@@ -1272,6 +1272,8 @@ CMetasequoiaIME::KeyDownDispatchResult CMetasequoiaIME::_DispatchKeyDown(
     {
         return KeyDownDispatchResult::Complete;
     }
+    if (static_cast<UINT>(wParam) == VK_BACK)
+        _AiDraftTrace(L"dispatch backspace after-guard");
 
     if (translatedWch == nullptr)
     {
@@ -1454,6 +1456,9 @@ CMetasequoiaIME::KeyDownDispatchResult CMetasequoiaIME::_DispatchKeyDown(
 
     if (expectedFocusGeneration == 0 || expectedFocusGeneration != _deferredKeyFocusGeneration)
     {
+        if (static_cast<UINT>(wParam) == VK_BACK)
+            _AiDraftTrace(L"dispatch backspace focus-changed expected=" + std::to_wstring(expectedFocusGeneration) +
+                          L" current=" + std::to_wstring(_deferredKeyFocusGeneration));
         // A COM callback inside key classification changed the focused
         // topology. The old key must not enter the replacement Server epoch.
         *pIsEaten = TRUE;
@@ -1474,6 +1479,8 @@ CMetasequoiaIME::KeyDownDispatchResult CMetasequoiaIME::_DispatchKeyDown(
     const bool resetPending = _focus.IsLocalResetPending();
     if (resetPending)
     {
+        if (static_cast<UINT>(wParam) == VK_BACK)
+            _AiDraftTrace(L"dispatch backspace reset-pending canDefer=" + std::to_wstring(canDefer));
         if (!canDefer)
         {
             DebugTsfIssue47(L"keydown-reset-superseded", FANY_IME_NO_REQUEST_ID, code, wch, KeystrokeState.Category,
@@ -1712,6 +1719,12 @@ CMetasequoiaIME::KeyDownDispatchResult CMetasequoiaIME::_DispatchKeyDown(
         const KeyEventSendResult sendResult = SendKeyEventToUIProcess(
             &requestId,
             sendInputStateAction ? static_cast<unsigned>(FanyImeInputStateShortcuts::Action::EnglishCandidates) : 0);
+        if (static_cast<UINT>(wParam) == VK_BACK)
+            _AiDraftTrace(L"dispatch backspace sent result=" + std::to_wstring(static_cast<int>(sendResult)) +
+                          L" request=" + std::to_wstring(requestId) + L" fn=" +
+                          std::to_wstring(static_cast<int>(KeystrokeState.Function)) + L" cat=" +
+                          std::to_wstring(static_cast<int>(KeystrokeState.Category)) + L" eaten=" +
+                          std::to_wstring(*pIsEaten != FALSE));
         if (KeystrokeState.Function == FUNCTION_TOGGLE_ENGLISH_CANDIDATES)
         {
             KeystrokeState.Function = FUNCTION_CANCEL;
